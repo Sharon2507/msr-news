@@ -115,28 +115,6 @@ export function useApp(): AppContextType {
 }
 
 // --------------------------------------------------
-// LOAD SAVED LANGUAGE
-// --------------------------------------------------
-
-function loadLanguage(): Language {
-  try {
-    const savedLanguage = localStorage.getItem('msr_language');
-
-    if (
-      savedLanguage === 'en' ||
-      savedLanguage === 'te' ||
-      savedLanguage === 'hi'
-    ) {
-      return savedLanguage;
-    }
-
-    return 'en';
-  } catch {
-    return 'en';
-  }
-}
-
-// --------------------------------------------------
 // HASH ROUTING
 // --------------------------------------------------
 
@@ -352,7 +330,8 @@ export function AppProvider({
   const [route, setRoute] = useState<Route>(parseHash);
 
   // GLOBAL LANGUAGE STATE
-  const [lang, setLangState] = useState<Language>(loadLanguage);
+  // Defaults to English on every page refresh.
+  const [lang, setLangState] = useState<Language>('en');
 
   const [location, setLocationState] = useState<string>(
     store.loadLocation()
@@ -418,12 +397,6 @@ export function AppProvider({
     }
 
     setLangState(l);
-
-    try {
-      localStorage.setItem('msr_language', l);
-    } catch (error) {
-      console.error('Unable to save language preference:', error);
-    }
   }, []);
 
   // --------------------------------------------------

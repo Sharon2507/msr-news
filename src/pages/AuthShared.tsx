@@ -7,10 +7,10 @@ import { useApp } from '../context';
 // ============================================
 
 export const inputCls =
-  'w-full rounded-full border border-white/15 bg-[#193967]/50 px-5 py-3.5 text-white placeholder:text-blue-100/60 shadow-[inset_0_4px_12px_rgba(0,0,0,0.20)] outline-none backdrop-blur-md transition-all duration-300 focus:border-orange-400 focus:bg-[#244779]/70 focus:ring-2 focus:ring-orange-400/20';
+  'w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm text-gray-800 placeholder:text-gray-400 shadow-sm outline-none transition-all duration-300 focus:border-red-500 focus:ring-4 focus:ring-red-500/10';
 
 export const submitBtn =
-  'w-full rounded-full bg-gradient-to-r from-[#ff252d] to-[#ff895c] py-3.5 font-bold text-white shadow-[0_8px_22px_rgba(255,65,55,0.30)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(255,65,55,0.45)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60';
+  'w-full rounded-xl bg-gradient-to-r from-[#e31e26] to-[#ff6548] py-2 text-sm font-bold text-white shadow-lg shadow-red-200/50 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60';
 
 // ============================================
 // ENGLISH TO TELUGU TRANSLATIONS
@@ -18,6 +18,8 @@ export const submitBtn =
 
 const translations: Record<string, string> = {
   'Login': 'లాగిన్',
+  'User Login': 'వినియోగదారు లాగిన్',
+  'Welcome Back!': 'తిరిగి స్వాగతం!',
   'Register': 'నమోదు',
   'Sign In': 'సైన్ ఇన్',
   'Sign Up': 'సైన్ అప్',
@@ -26,6 +28,7 @@ const translations: Record<string, string> = {
   'Email Address': 'ఈమెయిల్ చిరునామా',
   'Mobile Number': 'మొబైల్ నంబర్',
   'Email or Mobile Number': 'ఈమెయిల్ లేదా మొబైల్ నంబర్',
+  'Email / Mobile Number': 'ఈమెయిల్ / మొబైల్ నంబర్',
 
   'Password': 'పాస్‌వర్డ్',
   'Confirm Password': 'పాస్‌వర్డ్ నిర్ధారించండి',
@@ -43,10 +46,15 @@ const translations: Record<string, string> = {
 
   'Already have an account?': 'మీకు ఇప్పటికే ఖాతా ఉందా?',
   "Don't have an account?": 'మీకు ఖాతా లేదా?',
+  "Don't have a reporter account?": 'మీకు రిపోర్టర్ ఖాతా లేదా?',
 
   'Create Account': 'ఖాతా సృష్టించండి',
   'Welcome Back': 'తిరిగి స్వాగతం',
   'Create Your Account': 'మీ ఖాతాను సృష్టించండి',
+  'Join MSR NEWS and stay updated': 'MSR NEWS లో చేరి తాజా వార్తలను తెలుసుకోండి',
+  'Login to your MSR NEWS Account': 'మీ MSR NEWS ఖాతాలోకి లాగిన్ అవ్వండి',
+  'Login to your MSR NEWS Reporter Account': 'మీ MSR NEWS రిపోర్టర్ ఖాతాలోకి లాగిన్ అవ్వండి',
+  'Sign in to your MSR NEWS account': 'మీ MSR NEWS ఖాతాలోకి సైన్ ఇన్ చేయండి',
 
   'Please complete all fields.': 'దయచేసి అన్ని వివరాలను నమోదు చేయండి.',
   'Full name is required.': 'పూర్తి పేరు నమోదు చేయండి.',
@@ -54,14 +62,18 @@ const translations: Record<string, string> = {
   'Mobile number is required.': 'మొబైల్ నంబర్ నమోదు చేయండి.',
   'Password is required.': 'పాస్‌వర్డ్ నమోదు చేయండి.',
   'Please confirm your password.': 'దయచేసి పాస్‌వర్డ్ నిర్ధారించండి.',
+  'Reporter ID is required.': 'రిపోర్టర్ ఐడి నమోదు చేయండి.',
+  'Address is required.': 'చిరునామా నమోదు చేయండి.',
 
   'Enter a valid email address.': 'సరైన ఈమెయిల్ చిరునామా నమోదు చేయండి.',
   'Enter a valid mobile number.': 'సరైన మొబైల్ నంబర్ నమోదు చేయండి.',
   'Password must contain at least 8 characters.': 'పాస్‌వర్డ్‌లో కనీసం 8 అక్షరాలు ఉండాలి.',
+  'Password must contain at least 6 characters.': 'పాస్‌వర్డ్‌లో కనీసం 6 అక్షరాలు ఉండాలి.',
   'Passwords do not match.': 'పాస్‌వర్డ్‌లు సరిపోలడం లేదు.',
 
   'This email is already registered.': 'ఈ ఈమెయిల్ ఇప్పటికే నమోదు చేయబడింది.',
   'This mobile number is already registered.': 'ఈ మొబైల్ నంబర్ ఇప్పటికే నమోదు చేయబడింది.',
+  'This Reporter ID is already registered.': 'ఈ రిపోర్టర్ ఐడి ఇప్పటికే నమోదు చేయబడింది.',
 
   'Account not found. Please register first.': 'ఖాతా కనుగొనబడలేదు. దయచేసి ముందుగా నమోదు చేసుకోండి.',
   'Incorrect password.': 'తప్పు పాస్‌వర్డ్.',
@@ -70,12 +82,17 @@ const translations: Record<string, string> = {
   'Registration failed. Please try again.': 'నమోదు విఫలమైంది. మళ్లీ ప్రయత్నించండి.',
   'Creating Account...': 'ఖాతా సృష్టించబడుతోంది...',
 
-  // Reporter Authentication
+  'Enter registered email or mobile': 'నమోదు చేసిన ఈమెయిల్ లేదా మొబైల్ నమోదు చేయండి',
+  '10-digit number': '10 అంకెల నంబర్',
+
   'Reporter Login': 'రిపోర్టర్ లాగిన్',
   'Reporter Registration': 'రిపోర్టర్ నమోదు',
   'Reporter Sign In': 'రిపోర్టర్ సైన్ ఇన్',
+  'Sign in to your MSR NEWS reporter account': 'మీ MSR NEWS రిపోర్టర్ ఖాతాలోకి సైన్ ఇన్ చేయండి',
+  'Join MSR NEWS as a reporter (demo)': 'రిపోర్టర్‌గా MSR NEWS లో చేరండి (డెమో)',
   'Reporter ID': 'రిపోర్టర్ ఐడి',
   'Reporter ID Number': 'రిపోర్టర్ ఐడి నంబర్',
+  'Enter your Reporter ID': 'మీ రిపోర్టర్ ఐడి నమోదు చేయండి',
 
   'Address': 'చిరునామా',
   'District': 'జిల్లా',
@@ -99,6 +116,7 @@ const translations: Record<string, string> = {
 
   'Registration Submitted': 'నమోదు సమర్పించబడింది',
   'Thank you for registering!': 'నమోదు చేసుకున్నందుకు ధన్యవాదాలు!',
+  'Your reporter application has been received.': 'మీ రిపోర్టర్ దరఖాస్తు అందింది.',
 
   'Verification Status': 'ధృవీకరణ స్థితి',
   'Pending Verification': 'ధృవీకరణ పెండింగ్‌లో ఉంది',
@@ -109,10 +127,7 @@ const translations: Record<string, string> = {
   'Show password': 'పాస్‌వర్డ్ చూపించండి',
   'Hide password': 'పాస్‌వర్డ్ దాచండి',
 
-  'Enter registered email or mobile': 'నమోదు చేసిన ఈమెయిల్ లేదా మొబైల్ నమోదు చేయండి',
-  'Enter your Reporter ID': 'మీ రిపోర్టర్ ఐడి నమోదు చేయండి',
   'Enter full name': 'పూర్తి పేరు నమోదు చేయండి',
-  '10-digit number': '10 అంకెల నంబర్',
   'Street, city': 'వీధి, నగరం',
 
   'Register as Reporter': 'రిపోర్టర్‌గా నమోదు చేసుకోండి',
@@ -140,6 +155,7 @@ const translations: Record<string, string> = {
 
   'Camera is not available. Please upload a photo instead.': 'కెమెరా అందుబాటులో లేదు. దయచేసి ఫోటో అప్‌లోడ్ చేయండి.',
   'Please select an image or PDF file.': 'దయచేసి చిత్రం లేదా PDF ఫైల్ ఎంచుకోండి.',
+  'Please select an image file.': 'దయచేసి చిత్రం ఫైల్ ఎంచుకోండి.',
   'Unable to read the selected document.': 'ఎంచుకున్న పత్రాన్ని చదవలేకపోయాము.',
   'Unable to read the selected photo.': 'ఎంచుకున్న ఫోటోను చదవలేకపోయాము.',
 
@@ -162,8 +178,6 @@ const translations: Record<string, string> = {
   'Enter 6-digit OTP': '6 అంకెల ఓటీపీ నమోదు చేయండి',
   'Verify OTP & Submit Registration': 'ఓటీపీ ధృవీకరించి నమోదు సమర్పించండి',
 
-  'Your reporter application has been received.': 'మీ రిపోర్టర్ దరఖాస్తు అందింది.',
-
   'Your account status is Pending Verification. You can check the demo status below.':
     'మీ ఖాతా ధృవీకరణ కోసం వేచి ఉంది. కింద డెమో స్థితిని చూడవచ్చు.',
 
@@ -178,6 +192,13 @@ const translations: Record<string, string> = {
   'Simulate Next Verification Step': 'తదుపరి ధృవీకరణ దశను చూపించండి',
   'Open Reporter Dashboard': 'రిపోర్టర్ డాష్‌బోర్డ్ తెరవండి',
   'Back to Home': 'హోమ్‌కు తిరిగి వెళ్లండి',
+
+  'Demo face verification completed.': 'డెమో ముఖ ధృవీకరణ పూర్తయింది.',
+  'Reporter registration submitted successfully.': 'రిపోర్టర్ నమోదు విజయవంతంగా సమర్పించబడింది.',
+  'Run the simulated face check to continue.': 'కొనసాగించడానికి డెమో ముఖ తనిఖీని ప్రారంభించండి.',
+  'PDF document selected successfully.': 'PDF పత్రం విజయవంతంగా ఎంచుకోబడింది.',
+  'Image or PDF': 'చిత్రం లేదా PDF',
+  'Enter 123456': '123456 నమోదు చేయండి',
 };
 
 // ============================================
@@ -206,15 +227,15 @@ export function Field({ label, error, children }: FieldProps) {
   const { lang } = useApp();
 
   return (
-    <div className="space-y-2">
-      <label className="block pl-2 text-sm font-semibold tracking-wide text-orange-200">
+    <div className="space-y-1">
+      <label className="block pl-1 text-base font-bold text-slate-700">
         {authText(lang, label)}
       </label>
 
       {children}
 
       {error && (
-        <p className="pl-3 text-xs font-medium text-red-300">
+        <p className="pl-2 text-[11px] font-medium text-red-600">
           {authText(lang, error)}
         </p>
       )}
@@ -236,7 +257,7 @@ export function FieldError({
   if (!children) return null;
 
   return (
-    <p className="text-sm font-medium text-red-300">
+    <p className="text-xs font-medium text-red-600">
       {typeof children === 'string'
         ? authText(lang, children)
         : children}
@@ -259,9 +280,18 @@ export function GoogleButton({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-center gap-3 rounded-full bg-white py-3 text-sm font-semibold text-gray-700 shadow-[0_8px_20px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-1 hover:bg-gray-100 hover:shadow-xl"
+      className="mt-3 flex w-full items-center justify-center gap-3 rounded-lg border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-700 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 hover:bg-blue-50 hover:shadow-md active:scale-[0.98]"
     >
-      <span className="text-xl font-black text-blue-600">G</span>
+      <svg
+        viewBox="0 0 48 48"
+        className="h-5 w-5"
+        aria-hidden="true"
+      >
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.23 5.6c4.22-3.9 7.53-9.65 7.53-17.25z" />
+        <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z" />
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.23-5.6c-2.01 1.35-4.6 2.15-8.67 2.15-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48z" />
+      </svg>
 
       {authText(lang, 'Continue with Google')}
     </button>
@@ -281,7 +311,7 @@ interface AuthShellProps {
 }
 
 // ============================================
-// AUTH SHELL - GLASSMORPHISM DESIGN
+// SHARED AUTHENTICATION LAYOUT
 // ============================================
 
 export function AuthShell({
@@ -293,141 +323,108 @@ export function AuthShell({
 }: AuthShellProps) {
   const { lang, setLang } = useApp();
 
+  const isLoginPage =
+    title === 'User Login' || title === 'Reporter Login';
+
+  const displayTitle = isLoginPage ? 'Welcome Back!' : title;
+
+  const displaySubtitle =
+    title === 'User Login'
+      ? 'Login to your MSR NEWS Account'
+      : title === 'Reporter Login'
+        ? 'Login to your MSR NEWS Reporter Account'
+        : subtitle;
+
   return (
-    <div className="relative flex min-h-[85vh] items-center justify-center overflow-hidden bg-[#193768] px-4 py-12 sm:px-6">
+    <div className="auth-page relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-4 py-3 md:justify-end md:px-12 lg:px-20">
 
-      {/* Background lighting */}
-      <div className="pointer-events-none absolute -left-32 top-20 h-80 w-80 rounded-full bg-blue-400/10 blur-[100px]" />
+      <div className="relative z-10 w-full max-w-[420px] md:mr-4 lg:mr-8">
 
-      <div className="pointer-events-none absolute -right-32 bottom-10 h-96 w-96 rounded-full bg-red-500/10 blur-[110px]" />
+        {/* AUTH CARD */}
+        <div className="auth-shared-card flex h-[570px] max-h-[calc(100svh-24px)] min-h-0 w-full flex-col overflow-hidden rounded-[24px] border border-white/80 bg-gradient-to-t from-[#dbeafe] via-[#f8fbff] to-white shadow-[0_25px_65px_rgba(0,20,55,0.25)]">
 
-      {/* Top decorative cube */}
-      <div className="pointer-events-none absolute -right-12 -top-12 hidden h-64 w-64 md:block">
-        <div
-          className="absolute left-10 top-0 h-44 w-44 rotate-[-12deg] bg-[#ff252d]"
-          style={{
-            clipPath: 'polygon(0 25%, 65% 0, 100% 35%, 35% 65%)',
-          }}
-        />
+          {/* CONTENT AREA */}
+          <div className="flex min-h-0 flex-1 flex-col px-5 pt-2 pb-0">
 
-        <div
-          className="absolute left-10 top-10 h-44 w-44 rotate-[-12deg] bg-[#c91425]"
-          style={{
-            clipPath: 'polygon(0 0, 35% 40%, 35% 100%, 0 60%)',
-          }}
-        />
+            {/* LANGUAGE SELECTOR */}
+            <div className="mb-2 flex shrink-0 justify-end">
+              <div className="inline-flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-50 p-0.5 shadow-sm">
 
-        <div
-          className="absolute left-[66px] top-[50px] h-44 w-44 rotate-[-12deg] bg-[#ff4840]"
-          style={{
-            clipPath: 'polygon(0 0, 100% 0, 100% 60%, 0 100%)',
-          }}
-        />
-      </div>
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-200 ${
+                    lang === 'en'
+                      ? 'bg-[#193768] text-white shadow-sm'
+                      : 'text-[#193768] hover:bg-slate-200'
+                  }`}
+                >
+                  ENG
+                </button>
 
-      {/* Bottom decorative cube */}
-      <div className="pointer-events-none absolute -bottom-20 -left-16 hidden h-64 w-64 md:block">
-        <div
-          className="absolute left-5 top-0 h-48 w-48 rotate-[-12deg] bg-[#ff3036]"
-          style={{
-            clipPath: 'polygon(0 25%, 65% 0, 100% 35%, 35% 65%)',
-          }}
-        />
-
-        <div
-          className="absolute left-5 top-12 h-48 w-48 rotate-[-12deg] bg-[#c91425]"
-          style={{
-            clipPath: 'polygon(0 0, 35% 40%, 35% 100%, 0 60%)',
-          }}
-        />
-
-        <div
-          className="absolute left-[82px] top-[60px] h-48 w-48 rotate-[-12deg] bg-[#ff4840]"
-          style={{
-            clipPath: 'polygon(0 0, 100% 0, 100% 60%, 0 100%)',
-          }}
-        />
-      </div>
-
-      {/* Main authentication content */}
-      <div className="relative z-10 w-full max-w-md">
-
-        {/* Language selector */}
-        <div className="mb-5 flex justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setLang('en')}
-            className={`rounded-full px-6 py-2 text-sm font-bold transition-all duration-300 ${
-              lang === 'en'
-                ? 'bg-white text-[#193768] shadow-lg'
-                : 'border border-white/40 bg-white/5 text-white hover:bg-white/15'
-            }`}
-          >
-            EN
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setLang('te')}
-            className={`rounded-full px-6 py-2 text-sm font-bold transition-all duration-300 ${
-              lang === 'te'
-                ? 'bg-white text-[#193768] shadow-lg'
-                : 'border border-white/40 bg-white/5 text-white hover:bg-white/15'
-            }`}
-          >
-            తెలుగు
-          </button>
-        </div>
-
-        {/* Glass card */}
-        <div className="overflow-hidden rounded-[25px] border border-white/20 bg-white/[0.13] shadow-[0_25px_65px_rgba(0,0,0,0.35)] backdrop-blur-2xl">
-
-          <div className="p-6 sm:p-8">
-
-            {/* Brand and heading */}
-            <div className="mb-7">
-              <div className="mb-2 flex items-center justify-between gap-3">
-
-                <h1 className="text-2xl font-extrabold tracking-wide text-[#ff986f] sm:text-3xl">
-                  {authText(lang, title)}
-                </h1>
-
-                <div className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-black tracking-wider text-white">
-                  MSR NEWS
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setLang('te')}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-200 ${
+                    lang === 'te'
+                      ? 'bg-[#193768] text-white shadow-sm'
+                      : 'text-[#193768] hover:bg-slate-200'
+                  }`}
+                >
+                  తెలుగు
+                </button>
 
               </div>
+            </div>
 
-              <p className="text-sm leading-relaxed text-blue-100/80">
-                {authText(lang, subtitle)}
+            {/* HEADING */}
+            <div className="mb-3 shrink-0 text-center">
+              <h1 className="text-2xl font-extrabold tracking-tight text-[#193768]">
+                {authText(lang, displayTitle)}
+              </h1>
+
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                {authText(lang, displaySubtitle)}
               </p>
             </div>
 
-            {/* Page form */}
-            {children}
+            {/* SCROLLABLE FORM CONTENT */}
+            <div className="auth-login-content min-h-0 w-full flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain pr-2">
+              {children}
+            </div>
 
-            {/* Google sign in */}
+            {/* FIXED GOOGLE SECTION */}
             {showGoogle && (
-              <>
-                <div className="my-6 flex items-center gap-3">
-                  <div className="h-px flex-1 bg-white/20" />
+              <div className="shrink-0 bg-transparent pt-1">
+                <div className="my-2 flex items-center gap-3">
+                  <div className="h-px flex-1 bg-slate-200" />
 
-                  <span className="text-xs text-blue-100/80">
+                  <span className="whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     {authText(lang, 'Or continue with')}
                   </span>
 
-                  <div className="h-px flex-1 bg-white/20" />
+                  <div className="h-px flex-1 bg-slate-200" />
                 </div>
 
                 <GoogleButton onClick={onGoogleClick} />
-              </>
+              </div>
             )}
 
           </div>
+
+          {/* LANDMARK IMAGE - FULL CARD WIDTH */}
+          <div className="h-[78px] w-full shrink-0 overflow-hidden">
+            <img
+              src="/images/login-mark.png"
+              alt="World landmarks"
+              className="block h-full w-full object-cover object-bottom"
+            />
+          </div>
+
         </div>
 
-        {/* Footer */}
-        <p className="mt-6 text-center text-xs tracking-wide text-white/60">
+        {/* FOOTER */}
+        <p className="absolute -bottom-7 left-0 w-full text-center text-[10px] tracking-wide text-white/90">
           © {new Date().getFullYear()} MSR NEWS. All rights reserved.
         </p>
 

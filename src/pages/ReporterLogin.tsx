@@ -9,6 +9,7 @@ import {
   LogIn,
   AlertCircle,
   Info,
+  ArrowLeft,
 } from 'lucide-react';
 
 import { useApp } from '../context';
@@ -34,7 +35,6 @@ export function ReporterLoginPage() {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-
     setError('');
     setStatusMessage(null);
 
@@ -110,113 +110,136 @@ export function ReporterLoginPage() {
   };
 
   return (
-    <AuthShell
-      title="Reporter Login"
-      subtitle="Sign in to your MSR NEWS reporter account"
-      onGoogleClick={googleDemo}
-    >
-      <form onSubmit={submit} className="space-y-5">
-        <Field label="Email or Mobile Number">
-          <div className="relative">
-            <Mail size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={identifier}
-              onChange={(e) => {
-                setIdentifier(e.target.value);
-                setError('');
-                setStatusMessage(null);
-              }}
-              placeholder={authText(lang, 'Enter registered email or mobile')}
-              className={`${inputCls} pl-10`}
-              autoComplete="username"
-              required
-            />
-          </div>
-        </Field>
+    <>
+      {/* SMALL BACK TO HOME BUTTON - OUTSIDE LOGIN CARD */}
+      <button
+        type="button"
+        onClick={() => navigate({ name: 'home' })}
+        className="fixed left-3 top-3 z-[100] inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-1 text-[10px] font-medium text-[#193768] shadow-sm transition hover:bg-[#193768] hover:text-white"
+      >
+        <ArrowLeft size={11} />
+        Back to Home
+      </button>
 
-        <Field label="Reporter ID">
-          <div className="relative">
-            <IdCard size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={reporterId}
-              onChange={(e) => {
-                setReporterId(e.target.value);
-                setError('');
-                setStatusMessage(null);
-              }}
-              placeholder={authText(lang, 'Enter your Reporter ID')}
-              className={`${inputCls} pl-10`}
-              required
-            />
-          </div>
-        </Field>
+      <AuthShell
+        title="Reporter Login"
+        subtitle="Sign in to your MSR NEWS reporter account"
+        onGoogleClick={googleDemo}
+      >
+        <form onSubmit={submit} className="space-y-5">
+          <Field label="Email or Mobile Number">
+            <div className="relative">
+              <Mail
+                size={18}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="text"
+                value={identifier}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  setError('');
+                  setStatusMessage(null);
+                }}
+                placeholder={authText(lang, 'Enter registered email or mobile')}
+                className={`${inputCls} pl-10`}
+                autoComplete="username"
+                required
+              />
+            </div>
+          </Field>
 
-        <Field label="Password">
-          <div className="relative">
-            <Lock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError('');
-                setStatusMessage(null);
-              }}
-              placeholder={authText(lang, 'Enter your password')}
-              className={`${inputCls} pl-10 pr-12`}
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-              aria-label={authText(lang, showPassword ? 'Hide password' : 'Show password')}
+          <Field label="Reporter ID">
+            <div className="relative">
+              <IdCard
+                size={18}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="text"
+                value={reporterId}
+                onChange={(e) => {
+                  setReporterId(e.target.value);
+                  setError('');
+                  setStatusMessage(null);
+                }}
+                placeholder={authText(lang, 'Enter your Reporter ID')}
+                className={`${inputCls} pl-10`}
+                required
+              />
+            </div>
+          </Field>
+
+          <Field label="Password">
+            <div className="relative">
+              <Lock
+                size={18}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError('');
+                  setStatusMessage(null);
+                }}
+                placeholder={authText(lang, 'Enter your password')}
+                className={`${inputCls} pl-10 pr-12`}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                aria-label={authText(lang, showPassword ? 'Hide password' : 'Show password')}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </Field>
+
+          <FieldError>{error}</FieldError>
+
+          {statusMessage && (
+            <div
+              className={`flex gap-3 rounded-xl border p-4 text-sm ${
+                statusMessage.type === 'error'
+                  ? 'border-red-200 bg-red-50 text-red-700'
+                  : 'border-amber-200 bg-amber-50 text-amber-800'
+              }`}
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </Field>
+              {statusMessage.type === 'error' ? (
+                <AlertCircle size={19} className="shrink-0" />
+              ) : (
+                <Info size={19} className="shrink-0" />
+              )}
+              <p>{authText(lang, statusMessage.text)}</p>
+            </div>
+          )}
 
-        <FieldError>{error}</FieldError>
-
-        {statusMessage && (
-          <div
-            className={`flex gap-3 rounded-xl border p-4 text-sm ${
-              statusMessage.type === 'error'
-                ? 'border-red-200 bg-red-50 text-red-700'
-                : 'border-amber-200 bg-amber-50 text-amber-800'
-            }`}
+          <button
+            type="submit"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 py-3.5 font-bold text-white shadow-lg shadow-red-200 transition hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-xl"
           >
-            {statusMessage.type === 'error'
-              ? <AlertCircle size={19} className="shrink-0" />
-              : <Info size={19} className="shrink-0" />}
-            <p>{authText(lang, statusMessage.text)}</p>
-          </div>
-        )}
+            <LogIn size={18} />
+            {authText(lang, 'Reporter Sign In')}
+          </button>
+        </form>
 
-        <button
-          type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 py-3.5 font-bold text-white shadow-lg shadow-red-200 transition hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-xl"
-        >
-          <LogIn size={18} />
-          {authText(lang, 'Reporter Sign In')}
-        </button>
-      </form>
-
-      <p className="mt-6 text-center text-sm text-gray-500">
-        {authText(lang, "Don't have a reporter account?")}{' '}
-        <button
-          type="button"
-          onClick={() => navigate({ name: 'reporterRegister' })}
-          className="font-semibold text-red-600 hover:underline"
-        >
-          {authText(lang, 'Register as Reporter')}
-        </button>
-      </p>
-    </AuthShell>
+        <p className="mt-6 text-center text-sm text-gray-500">
+          {authText(lang, "Don't have a reporter account?")}{' '}
+          <button
+            type="button"
+            onClick={() => navigate({ name: 'reporterRegister' })}
+            className="font-semibold text-red-600 hover:underline"
+          >
+            {authText(lang, 'Register as Reporter')}
+          </button>
+        </p>
+      </AuthShell>
+    </>
   );
 }
 

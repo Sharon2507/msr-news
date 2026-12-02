@@ -24,10 +24,8 @@ import { ReporterDashboardPage } from './pages/ReporterDashboard';
 import { AudioNewsPage } from './pages/AudioNewsPage';
 
 // Admin pages
-
 import { AdminLoginPage } from './pages/admin/AdminLogin';
 import { AdminDashboardPage } from './pages/admin/AdminDashboard';
-
 import { AdminModulePage } from './pages/admin/AdminModulePage';
 
 // --------------------------------------------------
@@ -67,7 +65,6 @@ function Router() {
   const { route } = useApp();
 
   switch (route.name) {
-    // Public website
     case 'home':
       return <HomePage />;
 
@@ -81,7 +78,7 @@ function Router() {
       return <ArticleDetailPage id={route.id} />;
 
     case 'search':
-      return <SearchPage/>;
+      return <SearchPage />;
 
     case 'calendar':
       return <CalendarPage />;
@@ -124,7 +121,6 @@ function Router() {
         </AdminRouteGuard>
       );
 
-    // All admin sidebar modules
     case 'adminModule':
       return (
         <AdminRouteGuard>
@@ -174,12 +170,15 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col bg-news-paper">
-      {!isAdminPage && <Header />}
+
+      {/* Hide website header on authentication and admin pages */}
+      {!isAuthPage && !isAdminPage && <Header />}
 
       <main className="flex-1">
         <Router />
       </main>
 
+      {/* Hide footer on authentication and admin pages */}
       {!isAuthPage && !isAdminPage && <Footer />}
 
       <Toast />

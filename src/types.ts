@@ -1,3 +1,4 @@
+
 export type Category =
   | 'Home'
   | 'Latest News'
@@ -16,19 +17,42 @@ export type Category =
 
 export type Language = 'en' | 'te' | 'hi';
 
-export type ArticleStatus = 'published' | 'pending' | 'rejected' | 'draft';
+export type ArticleStatus =
+  | 'published'
+  | 'pending'
+  | 'rejected'
+  | 'draft';
+
+// Translated article content
+export interface ArticleTranslation {
+  headline?: string;
+  summary?: string;
+  content?: string;
+}
 
 export interface Article {
   id: string;
+
+  // Default English content
   headline: string;
   summary: string;
   content: string;
-  category: Exclude<Category, 'Home' | 'Latest News' | 'Headlines'>;
+
+  // Telugu and Hindi translations
+  translations?: Partial<Record<Language, ArticleTranslation>>;
+
+  category: Exclude<
+    Category,
+    'Home' | 'Latest News' | 'Headlines'
+  >;
+
   reporter: string;
-  date: string; // ISO date
+  date: string;
   location: string;
   district: string;
   image: string;
+  images?: string[];
+
   breaking?: boolean;
   featured?: boolean;
   status: ArticleStatus;
@@ -47,7 +71,13 @@ export const DISTRICTS = [
   'Nalgonda',
 ];
 
-export const LOCATIONS = ['Telangana', 'Andhra Pradesh', 'National', 'South India', 'World'];
+export const LOCATIONS = [
+  'Telangana',
+  'Andhra Pradesh',
+  'National',
+  'South India',
+  'World',
+];
 
 export const CATEGORIES: Category[] = [
   'Home',

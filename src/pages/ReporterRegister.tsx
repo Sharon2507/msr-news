@@ -7,7 +7,6 @@ import {
   Mail,
   Phone,
   Lock,
-  IdCard,
   MapPin,
   Camera,
   Upload,
@@ -69,7 +68,6 @@ export function ReporterRegisterPage() {
     mobile: '',
     password: '',
     confirm: '',
-    reporterId: '',
     address: '',
     district: DISTRICTS?.[0] || '',
   });
@@ -77,6 +75,7 @@ export function ReporterRegisterPage() {
   const [errors, setErrors] = useState({});
 
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [idDocName, setIdDocName] = useState('');
   const [idDocPreview, setIdDocPreview] = useState('');
@@ -98,7 +97,7 @@ export function ReporterRegisterPage() {
 
   const msg = (value) => authText(lang, value);
 
-  // Update form fields
+  // UPDATE FORM FIELDS
   const set = (key, value) => {
     setForm((old) => ({
       ...old,
@@ -111,7 +110,7 @@ export function ReporterRegisterPage() {
     }));
   };
 
-  // Stop camera
+  // STOP CAMERA
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach((track) => {
       track.stop();
@@ -126,14 +125,14 @@ export function ReporterRegisterPage() {
     setCameraOn(false);
   };
 
-  // Attach camera stream
+  // ATTACH CAMERA STREAM
   useEffect(() => {
     if (cameraOn && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
     }
   }, [cameraOn]);
 
-  // Stop camera on unmount
+  // STOP CAMERA ON UNMOUNT
   useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((track) => {
@@ -142,68 +141,68 @@ export function ReporterRegisterPage() {
     };
   }, []);
 
-  // Validate registration details
+  // VALIDATE REGISTRATION DETAILS
   const validateDetails = () => {
     const nextErrors = {};
 
-    if (!form.fullName.trim()) {
-      nextErrors.fullName = 'Full name is required.';
+    const fullName = form.fullName.trim();
+    const email = form.email.trim().toLowerCase();
+    const mobile = form.mobile.trim();
+
+    if (!fullName) {
+      nextErrors.fullName = msg('Full name is required.');
     }
 
-    if (!isValidEmail(form.email.trim())) {
-      nextErrors.email = 'Enter a valid email address.';
+    if (!email) {
+      nextErrors.email = msg('Email is required.');
+    } else if (!isValidEmail(email)) {
+      nextErrors.email = msg('Enter a valid email address.');
     }
 
-    if (!isValidMobile(form.mobile.trim())) {
-      nextErrors.mobile = 'Enter a valid mobile number.';
+    if (!mobile) {
+      nextErrors.mobile = msg('Mobile number is required.');
+    } else if (!isValidMobile(mobile)) {
+      nextErrors.mobile = msg('Enter a valid mobile number.');
     }
 
-    if (form.password.length < 6) {
+    if (!form.password) {
+      nextErrors.password = msg('Password is required.');
+    } else if (form.password.length < 6) {
       nextErrors.password =
-        'Password must contain at least 6 characters.';
+        msg('Password must contain at least 6 characters.');
     }
 
-    if (form.confirm !== form.password) {
-      nextErrors.confirm = 'Passwords do not match.';
-    }
-
-    if (!form.reporterId.trim()) {
-      nextErrors.reporterId = 'Reporter ID is required.';
+    if (!form.confirm) {
+      nextErrors.confirm = msg('Please confirm your password.');
+    } else if (form.confirm !== form.password) {
+      nextErrors.confirm = msg('Passwords do not match.');
     }
 
     if (!form.address.trim()) {
-      nextErrors.address = 'Address is required.';
+      nextErrors.address = msg('Address is required.');
     }
 
     const existing = loadReporters() || [];
 
     if (
+      email &&
       existing.some(
         (reporter) =>
-          reporter.email?.toLowerCase() ===
-          form.email.trim().toLowerCase()
+          reporter.email?.toLowerCase() === email
       )
     ) {
-      nextErrors.email = 'This email is already registered.';
+      nextErrors.email = msg('This email is already registered.');
     }
 
     if (
+      mobile &&
       existing.some(
-        (reporter) => reporter.mobile === form.mobile.trim()
+        (reporter) => reporter.mobile === mobile
       )
     ) {
-      nextErrors.mobile =
-        'This mobile number is already registered.';
-    }
-
-    if (
-      existing.some(
-        (reporter) =>
-          reporter.reporterId === form.reporterId.trim()
-      )
-    ) {
-      nextErrors.reporterId =
-        'This Reporter ID is already registered.';
+      nextErrors.mobile = msg(
+        'This mobile number is already registered.'
+      );
     }
 
     setErrors(nextErrors);
@@ -211,7 +210,7 @@ export function ReporterRegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  // Open camera
+  // OPEN CAMERA
   const startCamera = async () => {
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -235,7 +234,7 @@ export function ReporterRegisterPage() {
     }
   };
 
-  // Capture photo
+  // CAPTURE PHOTO
   const capturePhoto = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -266,7 +265,7 @@ export function ReporterRegisterPage() {
     stopCamera();
   };
 
-  // Upload ID document
+  // UPLOAD ID DOCUMENT
   const uploadId = async (event) => {
     const file = event.target.files?.[0];
 
@@ -296,7 +295,7 @@ export function ReporterRegisterPage() {
     }
   };
 
-  // Upload reporter photo
+  // UPLOAD REPORTER PHOTO
   const uploadPhoto = async (event) => {
     const file = event.target.files?.[0];
 
@@ -317,7 +316,7 @@ export function ReporterRegisterPage() {
     }
   };
 
-  // Continue to next step
+  // CONTINUE TO NEXT STEP
   const next = () => {
     if (step === 0 && !validateDetails()) {
       return;
@@ -345,14 +344,14 @@ export function ReporterRegisterPage() {
     setStep((current) => Math.min(current + 1, 4));
   };
 
-  // Go back
+  // GO BACK
   const back = () => {
     stopCamera();
 
     setStep((current) => Math.max(current - 1, 0));
   };
 
-  // Demo face verification
+  // DEMO FACE VERIFICATION
   const runFaceVerification = () => {
     setFaceVerifying(true);
 
@@ -364,7 +363,7 @@ export function ReporterRegisterPage() {
     }, 900);
   };
 
-  // Save registration
+  // SAVE REGISTRATION
   const finishRegistration = () => {
     const reporter = {
       id: genId('rep'),
@@ -372,7 +371,6 @@ export function ReporterRegisterPage() {
       email: form.email.trim().toLowerCase(),
       mobile: form.mobile.trim(),
       password: form.password,
-      reporterId: form.reporterId.trim(),
       idDocumentName: idDocName,
       idDocumentPreview: idDocPreview,
       photo: faceImage,
@@ -398,15 +396,15 @@ export function ReporterRegisterPage() {
     );
   };
 
-  // Verify OTP
+  // VERIFY OTP
   const verifyOtp = () => {
     if (otp.length !== 6) {
-      setOtpError('Please enter a 6-digit OTP.');
+      setOtpError(msg('Please enter a 6-digit OTP.'));
       return;
     }
 
     if (otp !== '123456') {
-      setOtpError('Incorrect OTP. Demo OTP is 123456.');
+      setOtpError(msg('Incorrect OTP. Demo OTP is 123456.'));
       return;
     }
 
@@ -415,7 +413,7 @@ export function ReporterRegisterPage() {
     finishRegistration();
   };
 
-  // Registration success screen
+  // REGISTRATION SUCCESS SCREEN
   if (submitted) {
     return (
       <AuthShell
@@ -461,7 +459,7 @@ export function ReporterRegisterPage() {
       subtitle="Join MSR NEWS as a reporter (demo)"
       showGoogle={false}
     >
-      {/* Registration progress */}
+      {/* REGISTRATION PROGRESS */}
       <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
         {STEPS.map((label, index) => (
           <div
@@ -473,8 +471,8 @@ export function ReporterRegisterPage() {
                 index < step
                   ? 'bg-green-500 text-white'
                   : index === step
-                  ? 'bg-red-600 text-white'
-                  : 'bg-gray-200 text-gray-500'
+                    ? 'bg-red-600 text-white'
+                    : 'bg-gray-200 text-gray-500'
               }`}
             >
               {index < step ? (
@@ -497,149 +495,167 @@ export function ReporterRegisterPage() {
         ))}
       </div>
 
-      {/* STEP 1: Reporter Details */}
+      {/* STEP 1: REPORTER DETAILS */}
       {step === 0 && (
-        <div className="space-y-4">
+        <div className="w-full space-y-4">
+
+          {/* FULL NAME */}
           <Field label="Full Name" error={errors.fullName}>
-            <div className="relative">
+            <div className="relative w-full">
               <User
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
               />
 
               <input
+                type="text"
                 value={form.fullName}
                 onChange={(e) => set('fullName', e.target.value)}
                 placeholder={msg('Enter full name')}
-                className={`${inputCls} pl-10`}
+                className={`${inputCls} box-border !w-full !pl-[42px]`}
               />
             </div>
           </Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Email" error={errors.email}>
-              <div className="relative">
-                <Mail
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+          {/* EMAIL */}
+          <Field label="Email" error={errors.email}>
+            <div className="relative w-full">
+              <Mail
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
 
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => set('email', e.target.value)}
-                  placeholder="you@example.com"
-                  className={`${inputCls} pl-10`}
-                />
-              </div>
-            </Field>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => set('email', e.target.value)}
+                placeholder={msg('Enter your email')}
+                className={`${inputCls} box-border !w-full !pl-[42px]`}
+              />
+            </div>
+          </Field>
 
-            <Field label="Mobile Number" error={errors.mobile}>
-              <div className="relative">
-                <Phone
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+          {/* MOBILE NUMBER */}
+          <Field label="Mobile Number" error={errors.mobile}>
+            <div className="relative w-full">
+              <Phone
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
 
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={form.mobile}
-                  onChange={(e) =>
-                    set(
-                      'mobile',
-                      e.target.value.replace(/\D/g, '').slice(0, 10)
-                    )
-                  }
-                  placeholder={msg('10-digit number')}
-                  className={`${inputCls} pl-10`}
-                />
-              </div>
-            </Field>
-          </div>
+              <input
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={form.mobile}
+                onChange={(e) =>
+                  set(
+                    'mobile',
+                    e.target.value.replace(/\D/g, '').slice(0, 10)
+                  )
+                }
+                placeholder={msg('10-digit number')}
+                className={`${inputCls} box-border !w-full !pl-[42px]`}
+              />
+            </div>
+          </Field>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Password" error={errors.password}>
-              <div className="relative">
-                <Lock
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+          {/* PASSWORD */}
+          <Field label="Password" error={errors.password}>
+            <div className="relative w-full">
+              <Lock
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
 
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={(e) => set('password', e.target.value)}
-                  placeholder={msg('Create password')}
-                  className={`${inputCls} pl-10 pr-12`}
-                />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setShowPassword((value) => !value)
-                  }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
-                  aria-label={msg(showPassword ? 'Hide password' : 'Show password')}
-                >
-                  {showPassword ? (
-                    <EyeOff size={17} />
-                  ) : (
-                    <Eye size={17} />
-                  )}
-                </button>
-              </div>
-            </Field>
-
-            <Field label="Confirm Password" error={errors.confirm}>
               <input
                 type={showPassword ? 'text' : 'password'}
+                value={form.password}
+                onChange={(e) => set('password', e.target.value)}
+                placeholder={msg('Create password')}
+                className={`${inputCls} box-border !w-full !pl-[42px] !pr-12`}
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  setShowPassword((value) => !value)
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                aria-label={msg(showPassword ? 'Hide password' : 'Show password')}
+              >
+                {showPassword ? (
+                  <EyeOff size={17} />
+                ) : (
+                  <Eye size={17} />
+                )}
+              </button>
+            </div>
+          </Field>
+
+          {/* CONFIRM PASSWORD */}
+          <Field label="Confirm Password" error={errors.confirm}>
+            <div className="relative w-full">
+              <Lock
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
                 value={form.confirm}
                 onChange={(e) => set('confirm', e.target.value)}
                 placeholder={msg('Confirm password')}
-                className={inputCls}
-              />
-            </Field>
-          </div>
-
-          <Field label="Reporter ID Number" error={errors.reporterId}>
-            <div className="relative">
-              <IdCard
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                className={`${inputCls} box-border !w-full !pl-[42px] !pr-12`}
               />
 
-              <input
-                value={form.reporterId}
-                onChange={(e) => set('reporterId', e.target.value)}
-                placeholder="e.g. MSR-REP-100"
-                className={`${inputCls} pl-10`}
-              />
+              <button
+                type="button"
+                onClick={() =>
+                  setShowConfirmPassword((value) => !value)
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
+                aria-label={msg(showConfirmPassword ? 'Hide password' : 'Show password')}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff size={17} />
+                ) : (
+                  <Eye size={17} />
+                )}
+              </button>
             </div>
           </Field>
 
+          {/* ADDRESS */}
           <Field label="Address" error={errors.address}>
-            <div className="relative">
+            <div className="relative w-full">
               <MapPin
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                size={15}
+                strokeWidth={1.8}
+                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-gray-400"
               />
 
               <input
+                type="text"
                 value={form.address}
                 onChange={(e) => set('address', e.target.value)}
                 placeholder={msg('Street, city')}
-                className={`${inputCls} pl-10`}
+                className={`${inputCls} box-border !w-full !pl-[42px]`}
               />
             </div>
           </Field>
 
+          {/* DISTRICT */}
           <Field label="District">
             <select
               value={form.district}
               onChange={(e) => set('district', e.target.value)}
-              className={inputCls}
+              className={`${inputCls} box-border !w-full`}
             >
               {(DISTRICTS || []).map((district) => (
                 <option key={district} value={district}>
@@ -648,10 +664,11 @@ export function ReporterRegisterPage() {
               ))}
             </select>
           </Field>
+
         </div>
       )}
 
-      {/* STEP 2: ID Document */}
+      {/* STEP 2: ID DOCUMENT */}
       {step === 1 && (
         <div className="space-y-4">
           <DemoNote>
@@ -708,7 +725,7 @@ export function ReporterRegisterPage() {
         </div>
       )}
 
-      {/* STEP 3: Reporter Photo */}
+      {/* STEP 3: REPORTER PHOTO */}
       {step === 2 && (
         <div className="space-y-4">
           <DemoNote>
@@ -795,7 +812,7 @@ export function ReporterRegisterPage() {
         </div>
       )}
 
-      {/* STEP 4: Face Verification */}
+      {/* STEP 4: FACE VERIFICATION */}
       {step === 3 && (
         <div className="space-y-4">
           <DemoNote>
@@ -894,7 +911,7 @@ export function ReporterRegisterPage() {
         </div>
       )}
 
-      {/* Navigation buttons */}
+      {/* NAVIGATION BUTTONS */}
       <div className="mt-6 flex gap-3 border-t pt-5">
         {step > 0 && (
           <button
@@ -919,7 +936,7 @@ export function ReporterRegisterPage() {
         )}
       </div>
 
-      {/* Reporter login link */}
+      {/* REPORTER LOGIN LINK */}
       <p className="mt-5 text-center text-sm text-gray-500">
         {msg('Already a reporter?')}{' '}
 
@@ -935,7 +952,7 @@ export function ReporterRegisterPage() {
   );
 }
 
-// Reporter verification status component
+// REPORTER VERIFICATION STATUS COMPONENT
 function VerificationStatusView({ onHome, lang }) {
   const { refreshSession, showToast, navigate } = useApp();
 
@@ -953,7 +970,7 @@ function VerificationStatusView({ onHome, lang }) {
     );
   });
 
-  // Simulate verification status changes
+  // SIMULATE VERIFICATION STATUS CHANGES
   const advanceStatus = () => {
     const session = JSON.parse(
       localStorage.getItem('msrnews_session') || '{}'
@@ -967,7 +984,9 @@ function VerificationStatusView({ onHome, lang }) {
       showToast?.(
         lang === 'te'
           ? 'రిపోర్టర్ ఖాతా కనుగొనబడలేదు.'
-          : 'Reporter account not found.'
+          : lang === 'hi'
+            ? 'रिपोर्टर खाता नहीं मिला।'
+            : 'Reporter account not found.'
       );
       return;
     }
@@ -995,7 +1014,7 @@ function VerificationStatusView({ onHome, lang }) {
     refreshSession?.();
 
     showToast?.(
-      `${lang === 'te' ? 'డెమో స్థితి నవీకరించబడింది' : 'Demo status updated'}: ${msg(nextStatus)}`
+      `${lang === 'te' ? 'డెమో స్థితి నవీకరించబడింది' : lang === 'hi' ? 'डेमो स्थिति अपडेट हुई' : 'Demo status updated'}: ${msg(nextStatus)}`
     );
   };
 
@@ -1066,7 +1085,7 @@ function VerificationStatusView({ onHome, lang }) {
   );
 }
 
-// Demo information message
+// DEMO INFORMATION MESSAGE
 function DemoNote({ children }) {
   return (
     <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">

@@ -4,12 +4,12 @@ import type { FormEvent } from 'react';
 
 import {
   ShieldCheck,
+  Settings,
   Mail,
   Lock,
   Eye,
   EyeOff,
   ArrowRight,
-  Newspaper,
   ShieldAlert,
 } from 'lucide-react';
 
@@ -26,7 +26,6 @@ export function AdminLoginPage() {
 
   const handleLogin = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     setError('');
 
     if (!email.trim() || !password.trim()) {
@@ -49,120 +48,83 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-[#071A35] via-[#102B55] to-[#173F70] px-4 py-10">
+    <main className="relative min-h-screen w-full overflow-x-hidden bg-[#00132F]">
 
-      {/* Decorative backgrounds */}
-      <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-red-600/20 blur-3xl" />
+      {/* FIXED BACKGROUND */}
+      <div
+        className="fixed inset-0 z-0"
+        style={{
+          backgroundImage: "url('/images/admin-bg.png')",
+          backgroundSize: '100% 100%',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
 
-      <div className="absolute -bottom-24 -right-20 h-80 w-80 rounded-full bg-blue-400/20 blur-3xl" />
+      {/* RIGHT-SIDE LOGIN CONTENT */}
+      <div className="pointer-events-none absolute inset-0 z-10">
 
-      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white/20 bg-white shadow-2xl lg:grid-cols-2">
+        <section
+          className="
+            pointer-events-auto
+            absolute
+            right-4
+            top-[56%]
+            w-[480px]
+            max-w-[calc(100vw-32px)]
+            -translate-y-1/2
+            sm:right-8
+            lg:right-[4%]
+          "
+        >
 
-        {/* LEFT BRANDING PANEL */}
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-[#102B55] p-10 text-white lg:flex">
+          {/* LOGIN CARD */}
+          <div className="rounded-[20px] border border-white/80 bg-white/95 px-7 py-3 shadow-[0_15px_50px_rgba(0,28,75,0.25)] backdrop-blur-md">
 
-          <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full border-[35px] border-white/5" />
+            {/* ADMIN ICON */}
+            <div className="mb-2 flex items-center justify-center">
+              <div className="relative flex h-[52px] w-[52px] items-center justify-center rounded-full bg-gradient-to-br from-[#EAF3FF] to-[#DCEAFF] text-[#082B70] shadow-inner">
 
-          <div className="absolute -bottom-24 -left-20 h-72 w-72 rounded-full border-[45px] border-red-500/10" />
+                <ShieldCheck size={31} strokeWidth={2.1} />
 
-          <div className="relative">
+                <div className="absolute -right-2 -top-1 flex h-7 w-7 items-center justify-center rounded-full border-[3px] border-white bg-[#D90012] text-white shadow-md">
+                  <Settings size={14} strokeWidth={2.5} />
+                </div>
 
-            <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-red-600 p-3 shadow-lg">
-                <Newspaper size={30} />
               </div>
+            </div>
 
+            {/* HEADING */}
+            <div className="mb-3 text-center">
+              <h1 className="text-[25px] font-extrabold tracking-tight text-[#071F55]">
+                Admin <span className="text-[#D90012]">Login</span>
+              </h1>
+
+              <div className="mx-auto mt-1.5 h-[3px] w-14 rounded-full bg-gradient-to-r from-[#0B347D] to-[#D90012]" />
+
+              <p className="mt-2 text-[11px] text-slate-500">
+                Sign in to access the MSR NEWS Admin Panel
+              </p>
+            </div>
+
+            {/* LOGIN FORM */}
+            <form onSubmit={handleLogin} className="space-y-3">
+
+              {/* EMAIL */}
               <div>
-                <h1 className="text-2xl font-black tracking-wide">
-                  MSR NEWS
-                </h1>
-
-                <p className="text-xs tracking-[0.25em] text-blue-200">
-                  DIGITAL NEWS PLATFORM
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-24">
-
-              <p className="mb-3 text-sm font-bold uppercase tracking-[0.25em] text-red-400">
-                Administration
-              </p>
-
-              <h2 className="text-4xl font-extrabold leading-tight">
-                Control your
-                <span className="block text-red-400">
-                  newsroom.
-                </span>
-              </h2>
-
-              <p className="mt-5 max-w-sm text-base leading-7 text-blue-100">
-                Manage reporters, verify news, publish stories and
-                monitor your MSR NEWS platform from one place.
-              </p>
-
-            </div>
-          </div>
-
-          <div className="relative flex items-center gap-3 rounded-xl border border-white/10 bg-white/10 p-4">
-
-            <ShieldCheck className="text-red-400" size={28} />
-
-            <div>
-              <p className="font-semibold">
-                Authorized Admin Access
-              </p>
-
-              <p className="text-xs text-blue-100">
-                Demo administrator portal
-              </p>
-            </div>
-
-          </div>
-        </div>
-
-        {/* RIGHT LOGIN FORM */}
-        <div className="flex items-center justify-center px-6 py-12 sm:px-12">
-
-          <div className="w-full max-w-md">
-
-            {/* Heading */}
-            <div className="mb-8 text-center lg:text-left">
-
-              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-[#102B55] lg:mx-0">
-                <ShieldCheck size={34} />
-              </div>
-
-              <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-red-600">
-                Admin Portal
-              </span>
-
-              <h2 className="mt-5 text-3xl font-extrabold text-gray-900">
-                Welcome Back
-              </h2>
-
-              <p className="mt-2 text-sm text-gray-500">
-                Sign in to access your admin dashboard.
-              </p>
-
-            </div>
-
-            {/* Login Form */}
-            <form onSubmit={handleLogin} className="space-y-5">
-
-              {/* Email */}
-              <div>
-
                 <label
                   htmlFor="admin-email"
-                  className="mb-2 block text-sm font-semibold text-gray-800"
+                  className="mb-1.5 block text-xs font-semibold text-[#142B55]"
                 >
-                  Admin Email
+                  Email Address
                 </label>
 
-                <div className="flex items-center rounded-xl border border-gray-200 bg-gray-50 px-4 transition focus-within:border-blue-700 focus-within:bg-white">
+                <div className="flex h-[44px] items-center rounded-xl border border-[#D5DFEF] bg-white px-3 transition-all focus-within:border-[#164A9B] focus-within:ring-2 focus-within:ring-blue-100">
 
-                  <Mail size={19} className="shrink-0 text-blue-800" />
+                  <Mail
+                    size={17}
+                    className="shrink-0 text-[#092D75]"
+                  />
 
                   <input
                     id="admin-email"
@@ -173,27 +135,29 @@ export function AdminLoginPage() {
                       setEmail(e.target.value);
                       setError('');
                     }}
-                    placeholder="Enter admin email"
-                    className="w-full bg-transparent px-3 py-4 text-sm text-gray-900 outline-none"
+                    placeholder="Enter your email"
                     autoComplete="username"
+                    className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500"
                   />
 
                 </div>
               </div>
 
-              {/* Password */}
+              {/* PASSWORD */}
               <div>
-
                 <label
                   htmlFor="admin-password"
-                  className="mb-2 block text-sm font-semibold text-gray-800"
+                  className="mb-1.5 block text-xs font-semibold text-[#142B55]"
                 >
                   Password
                 </label>
 
-                <div className="flex items-center rounded-xl border border-gray-200 bg-gray-50 px-4 transition focus-within:border-blue-700 focus-within:bg-white">
+                <div className="flex h-[44px] items-center rounded-xl border border-[#D5DFEF] bg-white px-3 transition-all focus-within:border-[#164A9B] focus-within:ring-2 focus-within:ring-blue-100">
 
-                  <Lock size={19} className="shrink-0 text-blue-800" />
+                  <Lock
+                    size={17}
+                    className="shrink-0 text-[#092D75]"
+                  />
 
                   <input
                     id="admin-password"
@@ -204,90 +168,81 @@ export function AdminLoginPage() {
                       setPassword(e.target.value);
                       setError('');
                     }}
-                    placeholder="Enter password"
-                    className="w-full bg-transparent px-3 py-4 text-sm text-gray-900 outline-none"
+                    placeholder="Enter your password"
                     autoComplete="current-password"
+                    className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-slate-800 outline-none placeholder:text-slate-500"
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="shrink-0 text-gray-500 transition hover:text-blue-800"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="shrink-0 p-1 text-slate-500 transition hover:text-[#092D75]"
+                    aria-label={
+                      showPassword ? 'Hide password' : 'Show password'
+                    }
                   >
                     {showPassword ? (
-                      <EyeOff size={19} />
+                      <EyeOff size={17} />
                     ) : (
-                      <Eye size={19} />
+                      <Eye size={17} />
                     )}
                   </button>
 
                 </div>
               </div>
 
-              {/* Error */}
+              {/* ERROR MESSAGE */}
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                  className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700"
                 >
-                  <ShieldAlert size={18} className="mt-0.5 shrink-0" />
-
+                  <ShieldAlert size={16} className="mt-0.5 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
-              {/* Submit */}
+              {/* LOGIN BUTTON */}
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#102B55] to-[#1C4B82] px-5 py-4 font-bold text-white shadow-lg shadow-blue-900/20 transition hover:from-red-600 hover:to-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E60000] to-[#B90000] text-sm font-bold text-white shadow-md shadow-red-700/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-[#C90000] hover:to-[#980000] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {loading ? 'Signing in...' : 'Admin Sign In'}
-
-                <ArrowRight size={19} />
+                {loading ? 'Signing in...' : 'Login'}
+                <ArrowRight size={17} />
               </button>
 
             </form>
 
-            {/* Demo Credentials */}
-            <div className="mt-7 rounded-xl border border-blue-100 bg-blue-50 p-4">
+            {/* AUTHORIZED ACCESS */}
+            <div className="mt-3 flex items-center gap-2">
+              <div className="h-px flex-1 bg-[#D9E2F0]" />
 
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#102B55]">
-                Demo Login Credentials
+              <p className="whitespace-nowrap text-[10px] font-medium text-slate-500">
+                Only Authorized Personnel
               </p>
 
-              <p className="text-sm text-gray-800">
-                Email: <strong>admin@msrnews.com</strong>
-              </p>
-
-              <p className="mt-1 text-sm text-gray-800">
-                Password: <strong>Admin@123</strong>
-              </p>
-
-              <p className="mt-2 text-xs text-gray-500">
-                Demo only. Do not use these credentials in a live website.
-              </p>
-
+              <div className="h-px flex-1 bg-[#D9E2F0]" />
             </div>
 
-            {/* Back Button */}
+            {/* BACK TO WEBSITE */}
             <button
               type="button"
               onClick={() => navigate({ name: 'home' })}
-              className="mt-7 w-full text-center text-sm font-semibold text-gray-500 transition hover:text-red-600"
+              className="mt-2.5 w-full text-center text-xs font-semibold text-[#153B79] transition hover:text-[#D90012]"
             >
-              Back to public website
+              Back to Public Website
             </button>
 
-            {/* Footer */}
-            <p className="mt-8 text-center text-xs text-gray-400">
-              © {new Date().getFullYear()} MSR NEWS. Admin Portal.
-            </p>
-
           </div>
-        </div>
+
+          {/* FOOTER */}
+          <p className="mt-2 text-center text-[10px] font-medium text-white drop-shadow-md">
+            © {new Date().getFullYear()} MSR NEWS 24x7. All Rights Reserved.
+          </p>
+
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

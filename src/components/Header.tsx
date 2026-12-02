@@ -1,18 +1,20 @@
 
-// @ts-nocheck
-
 import { useState, useRef, useEffect } from 'react';
+import type { FormEvent, RefObject, Ref } from 'react';
 
 import {
   Newspaper,
   Search,
-  Bell,
+  Home,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   User,
+  UserRoundPlus,
   LogOut,
   Globe,
-  MapPin,
   CalendarDays,
+  Bell,
   CloudSun,
   Sun,
   Cloud,
@@ -22,17 +24,82 @@ import {
   CloudFog,
   CloudLightning,
   Headphones,
+  Youtube,
+  Facebook,
+  Instagram,
+  MapPin,
 } from 'lucide-react';
 
 import { useApp } from '../context';
+import { DISTRICTS, CATEGORIES } from '../types';
 
-import {
-  DISTRICTS,
-  LOCATIONS,
-  CATEGORIES,
-} from '../types';
+// ============================================
+// TYPES
+// ============================================
 
-import { loadNotifications } from '../storage';
+type WeatherData = {
+  temperature: number;
+  code: number;
+  place: string;
+};
+
+type SearchPopupProps = {
+  mobile?: boolean;
+  searchQ: string;
+  setSearchQ: (value: string) => void;
+  showTopSearch: boolean;
+  setShowTopSearch: React.Dispatch<React.SetStateAction<boolean>>;
+  submitSearch: (event: FormEvent<HTMLFormElement>) => void;
+  searchRef: Ref<HTMLDivElement>;
+  t: (key: string) => string;
+  setShowLoc?: (value: boolean) => void;
+  setShowLang?: (value: boolean) => void;
+  setShowProfile?: (value: boolean) => void;
+};
+
+type MenuItemProps = {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+};
+
+type DropdownProps = {
+  mobile?: boolean;
+};
+
+type LocationDropdownProps = {
+  mobile?: boolean;
+  location: string;
+  setLocation: (value: string) => void;
+  district: string;
+  setDistrict: (value: string) => void;
+  showLoc: boolean;
+  setShowLoc: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowLang: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowProfile: React.Dispatch<React.SetStateAction<boolean>>;
+  setShowTopSearch: React.Dispatch<React.SetStateAction<boolean>>;
+  t: (key: string) => string;
+  containerRef: React.RefObject<HTMLDivElement>;
+};
+
+type LocationSuggestion = {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  admin1?: string;
+  admin2?: string;
+  country?: string;
+};
+
+type WeatherIconProps = {
+  code: number;
+};
+
+// ============================================
+// HEADER COMPONENT
+// ============================================
 
 export function Header() {
   const {
@@ -50,65 +117,270 @@ export function Header() {
     setDistrict,
   } = useApp();
 
-  const [searchQ, setSearchQ] = useState('');
-  const [showLang, setShowLang] = useState(false);
-  const [showLoc, setShowLoc] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [showNotifs, setShowNotifs] = useState(false);
-  const [weather, setWeather] = useState(null);
-  const [weatherLoading, setWeatherLoading] = useState(false);
-  const [weatherError, setWeatherError] = useState(false);
+  const [searchQ, setSearchQ] = useState<string>('');
+  const [showTopSearch, setShowTopSearch] = useState<boolean>(false);
+  const [showLang, setShowLang] = useState<boolean>(false);
+  const [showLoc, setShowLoc] = useState<boolean>(false);
+  const [showProfile, setShowProfile] = useState<boolean>(false);
+  const [activeCategory, setActiveCategory] = useState<string>('Home');
 
-  const langRef = useRef(null);
-  const locRef = useRef(null);
-  const profileRef = useRef(null);
-  const notifRef = useRef(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState<boolean>(false);
+  const [weatherError, setWeatherError] = useState<boolean>(false);
 
-  const notifs = loadNotifications();
-  const unread = notifs.filter((n) => !n.read).length;
+  // ============================================
+  // REFS
+  // ============================================
 
-  // Close dropdowns when clicking outside
+  const desktopLangRef = useRef<HTMLDivElement>(null);
+  const mobileLangRef = useRef<HTMLDivElement>(null);
+
+  const desktopLocRef = useRef<HTMLDivElement>(null);
+  const mobileLocRef = useRef<HTMLDivElement>(null);
+
+  const desktopProfileRef = useRef<HTMLDivElement>(null);
+  const mobileProfileRef = useRef<HTMLDivElement>(null);
+
+  const desktopSearchRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLDivElement>(null);
+
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+  const mobileCategoryScrollRef = useRef<HTMLDivElement>(null);
+
+  // ============================================
+  // CATEGORY SCROLL
+  // ============================================
+
+  const scrollCategories = (
+    direction: 'left' | 'right',
+    mobile = false
+  ) => {
+    const container = mobile
+      ? mobileCategoryScrollRef.current
+      : categoryScrollRef.current;
+
+    container?.scrollBy({
+      left: direction === 'left' ? -220 : 220,
+      behavior: 'smooth',
+    });
+  };
+
+  // ============================================
+  // CATEGORY MAPPING
+  // ============================================
+
+  const getHeaderCategory = (sectionCategory: string) => {
+    const categoryMap: Record<string, string> = {
+      'Main Headlines': 'Home',
+      Headlines: 'Home',
+      Featured: 'Home',
+      'Latest News': 'Home',
+      'Finance & Business': 'Finance',
+      'Education & Health': 'Education',
+      'Entertainment & Cinema': 'Entertainment',
+      'District News': 'Local News',
+    };
+
+    return categoryMap[sectionCategory] || sectionCategory;
+  };
+
+  // ============================================
+  // ACTIVE CATEGORY WHILE SCROLLING
+  // ============================================
+
   useEffect(() => {
-    const onClick = (e) => {
-      const target = e.target;
+    let ticking = false;
 
-      if (langRef.current && !langRef.current.contains(target)) {
+    const updateActiveCategory = () => {
+      if (ticking) return;
+
+      ticking = true;
+
+      window.requestAnimationFrame(() => {
+        const sections = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            '[data-header-category]'
+          )
+        );
+
+        if (sections.length === 0) {
+          ticking = false;
+          return;
+        }
+
+        if (window.scrollY < 120) {
+          setActiveCategory('Home');
+          ticking = false;
+          return;
+        }
+
+        const triggerLine = 155;
+        let activeSection: HTMLElement | null = null;
+
+        sections.forEach((section) => {
+          const rect = section.getBoundingClientRect();
+
+          if (rect.top <= triggerLine && rect.bottom > triggerLine) {
+            activeSection = section;
+          }
+        });
+
+        if (!activeSection) {
+          const visibleSections = sections
+            .map((section) => ({
+              section,
+              rect: section.getBoundingClientRect(),
+            }))
+            .filter(
+              (item) =>
+                item.rect.bottom > 100 &&
+                item.rect.top < window.innerHeight
+            );
+
+          visibleSections.sort(
+            (a, b) =>
+              Math.abs(a.rect.top - triggerLine) -
+              Math.abs(b.rect.top - triggerLine)
+          );
+
+          activeSection = visibleSections[0]?.section || null;
+        }
+
+        if (activeSection) {
+          const sectionCategory =
+            activeSection.getAttribute('data-header-category');
+
+          if (sectionCategory) {
+            setActiveCategory(getHeaderCategory(sectionCategory));
+          }
+        }
+
+        ticking = false;
+      });
+    };
+
+    window.addEventListener('scroll', updateActiveCategory, {
+      passive: true,
+    });
+
+    window.addEventListener('resize', updateActiveCategory);
+
+    const initialCheck = window.setTimeout(updateActiveCategory, 300);
+
+    return () => {
+      window.removeEventListener('scroll', updateActiveCategory);
+      window.removeEventListener('resize', updateActiveCategory);
+      window.clearTimeout(initialCheck);
+    };
+  }, []);
+
+  // ============================================
+  // KEEP ACTIVE CATEGORY VISIBLE
+  // ============================================
+
+  useEffect(() => {
+    const containers = [
+      categoryScrollRef.current,
+      mobileCategoryScrollRef.current,
+    ];
+
+    containers.forEach((container) => {
+      if (!container) return;
+
+      const activeButton = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(
+          'button[data-category]'
+        )
+      ).find(
+        (button) =>
+          button.getAttribute('data-category') === activeCategory
+      );
+
+      if (!activeButton) return;
+
+      const containerRect = container.getBoundingClientRect();
+      const buttonRect = activeButton.getBoundingClientRect();
+
+      if (buttonRect.left < containerRect.left) {
+        container.scrollBy({
+          left: buttonRect.left - containerRect.left - 12,
+          behavior: 'smooth',
+        });
+      } else if (buttonRect.right > containerRect.right) {
+        container.scrollBy({
+          left: buttonRect.right - containerRect.right + 12,
+          behavior: 'smooth',
+        });
+      }
+    });
+  }, [activeCategory]);
+
+  // ============================================
+  // CLOSE DROPDOWNS WHEN CLICKING OUTSIDE
+  // ============================================
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent | TouchEvent) => {
+      const target = event.target;
+
+      if (!(target instanceof Node)) return;
+
+      const inside = (
+        refs: Array<RefObject<HTMLDivElement | null>>
+      ) =>
+        refs.some(
+          (ref) => ref.current && ref.current.contains(target)
+        );
+
+      if (!inside([desktopLangRef, mobileLangRef])) {
         setShowLang(false);
       }
 
-      if (locRef.current && !locRef.current.contains(target)) {
+      if (!inside([desktopLocRef, mobileLocRef])) {
         setShowLoc(false);
       }
 
-      if (profileRef.current && !profileRef.current.contains(target)) {
+      if (!inside([desktopProfileRef, mobileProfileRef])) {
         setShowProfile(false);
       }
 
-      if (notifRef.current && !notifRef.current.contains(target)) {
-        setShowNotifs(false);
+      if (!inside([desktopSearchRef, mobileSearchRef])) {
+        setShowTopSearch(false);
       }
     };
 
     document.addEventListener('mousedown', onClick);
+    document.addEventListener('touchstart', onClick);
 
     return () => {
       document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('touchstart', onClick);
     };
   }, []);
 
-  // Search functionality
-  const submitSearch = (e) => {
-    e.preventDefault();
+  // ============================================
+  // SEARCH
+  // ============================================
 
-    if (searchQ.trim()) {
-      navigate({
-        name: 'search',
-        q: searchQ.trim(),
-      });
-    }
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const query = searchQ.trim();
+
+    if (!query) return;
+
+    setShowTopSearch(false);
+
+    navigate({
+      name: 'search',
+      q: query,
+    });
   };
 
-  // Weather follows selected location
+  // ============================================
+  // WEATHER BASED ON SELECTED LOCATION
+  // ============================================
+
   useEffect(() => {
     if (!location) return;
 
@@ -120,7 +392,9 @@ export function Header() {
         setWeatherError(false);
 
         const geoResponse = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1&language=en&format=json`,
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+            location
+          )}&count=1&language=en&format=json`,
           { signal: controller.signal }
         );
 
@@ -153,9 +427,11 @@ export function Header() {
           code: weatherData.current.weather_code,
           place: place.name,
         });
-
       } catch (error) {
-        if (error.name !== 'AbortError') {
+        if (
+          error instanceof Error &&
+          error.name !== 'AbortError'
+        ) {
           setWeather(null);
           setWeatherError(true);
         }
@@ -171,596 +447,1118 @@ export function Header() {
     return () => controller.abort();
   }, [location]);
 
-  // Category navigation
-  const handleCategoryClick = (cat) => {
-    if (cat === 'Audio News') {
-      navigate({ name: 'audioNews' });
-    } else if (cat === 'Home') {
-      navigate({ name: 'home' });
-    } else {
-      navigate({
-        name: 'category',
-        category: cat,
-      });
+  // ============================================
+  // CATEGORY NAVIGATION
+  // ============================================
+
+  const handleCategoryClick = (cat: string) => {
+    if (cat === 'Home') {
+      setActiveCategory('Home');
+
+      if (document.querySelector('[data-header-category="Home"]')) {
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth',
+        });
+      } else {
+        navigate({ name: 'home' });
+      }
+
+      return;
     }
+
+    if (cat === 'Audio News') {
+      setActiveCategory(cat);
+      navigate({ name: 'audioNews' });
+      return;
+    }
+
+    const sectionCategory =
+      cat === 'Business'
+        ? 'Finance'
+        : cat === 'Health'
+        ? 'Education'
+        : cat === 'District News'
+        ? 'Local News'
+        : cat === 'Cinema'
+        ? 'Entertainment'
+        : cat;
+
+    const target = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[data-header-category]'
+      )
+    ).find((section) => {
+      const sectionName =
+        section.getAttribute('data-header-category') || '';
+
+      return getHeaderCategory(sectionName) === sectionCategory;
+    });
+
+    if (target) {
+      setActiveCategory(cat);
+
+      const headerOffset = window.innerWidth < 768 ? 110 : 115;
+
+      const targetPosition =
+        target.getBoundingClientRect().top +
+        window.scrollY -
+        headerOffset;
+
+      window.scrollTo({
+        top: targetPosition,
+        behavior: 'smooth',
+      });
+
+      return;
+    }
+
+    setActiveCategory(cat);
+
+    navigate({
+      name: 'category',
+      category: cat,
+    });
   };
 
-  return (
-    <header className="bg-[#003478] border-b-4 border-[#d71920] sticky top-0 z-50 shadow-card">
+  // ============================================
+  // CATEGORIES
+  // ============================================
 
-      {/* MAIN HEADER */}
+  const categories: string[] = [
+    'Home',
+    ...CATEGORIES.filter(
+      (cat: string) =>
+        cat !== 'Home' &&
+        cat !== 'Audio News' &&
+        cat !== 'Live TV' &&
+        cat !== 'Latest News' &&
+        cat !== 'latestNews' &&
+        cat.toLowerCase() !== 'cinema' &&
+        cat.toLowerCase() !== 'local news' &&
+        cat.toLowerCase() !== 'headlines'
+    ),
+    'Audio News',
+  ];
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center gap-2 sm:gap-4">
+  // ============================================
+  // LANGUAGE DROPDOWN
+  // ============================================
 
-        {/* MSR NEWS LOGO */}
+  const LanguageDropdown = ({ mobile = false }: DropdownProps) => (
+    <div
+      className="position-relative relative shrink-0"
+      ref={mobile ? mobileLangRef : desktopLangRef}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          setShowLang((s) => !s);
+          setShowLoc(false);
+          setShowProfile(false);
+          setShowTopSearch(false);
+        }}
+        className="d-flex flex items-center gap-1.5 text-white hover:text-[#D90012] transition-colors border-0 bg-transparent"
+        aria-label="Select language"
+        aria-expanded={showLang}
+      >
+        <Globe size={mobile ? 14 : 15} />
 
-        <button
-          type="button"
-          onClick={() => navigate({ name: 'home' })}
-          className="flex items-center gap-2 shrink-0"
-        >
-          <div className="bg-[#d71920] text-white p-1.5 rounded">
-            <Newspaper size={24} />
-          </div>
+        <span className={`font-medium ${mobile ? 'text-[10px]' : 'text-xs'}`}>
+          {lang === 'te' ? 'తెలుగు' : 'English'}
+        </span>
 
-          <div className="text-left">
-            <div className="font-headline text-2xl sm:text-3xl font-black text-white leading-none tracking-tight">
-              MSR <span className="text-[#d71920]">NEWS</span>
-            </div>
+        <ChevronDown size={10} />
+      </button>
 
-            <div className="text-[10px] sm:text-xs text-[#f7d04e] italic leading-tight">
-              {t('Every Village, Every Story') || 'Bringing Truth to Light'}
-            </div>
-          </div>
-        </button>
-
-        {/* DESKTOP SEARCH */}
-
-        <form
-          onSubmit={submitSearch}
-          className="flex-1 min-w-0 max-w-2xl hidden md:flex items-center"
-        >
-          <div className="flex w-full">
-
-            <input
-              type="text"
-              value={searchQ}
-              onChange={(e) => setSearchQ(e.target.value)}
-              placeholder={t('common.search')}
-              className="flex-1 min-w-0 px-4 py-2.5 border-2 border-news-ink border-r-0 rounded-l text-sm focus:outline-none focus:border-news-red"
-            />
-
+      {showLang && (
+        <div className="absolute left-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline py-1 w-36 z-[500]">
+          {[
+            { value: 'en', label: 'English' },
+            { value: 'te', label: 'తెలుగు' },
+          ].map((item) => (
             <button
-              type="submit"
-              className="bg-news-ink hover:bg-news-red text-white px-5 rounded-r flex items-center gap-1.5 transition-colors font-semibold text-sm"
-            >
-              <Search size={16} />
-
-              <span className="hidden lg:inline">
-                {t('common.searchBtn')}
-              </span>
-            </button>
-
-          </div>
-        </form>
-
-        {/* LANGUAGE, WEATHER, LOCATION AND CALENDAR */}
-
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-
-          {/* LANGUAGE */}
-
-          <div className="relative" ref={langRef}>
-            <button
+              key={item.value}
               type="button"
               onClick={() => {
-                setShowLang((s) => !s);
-                setShowLoc(false);
-              }}
-              className="flex items-center gap-1.5 px-2 py-2 rounded-lg hover:bg-red-600 text-white transition-colors"
-              aria-label="Select language"
-              title="Select language"
-            >
-              <Globe size={19} />
-
-              <span className="hidden xl:inline text-sm font-medium">
-                {lang === 'te' ? 'తెలుగు' : 'English'}
-              </span>
-
-              <ChevronDown size={14} />
-            </button>
-
-            {showLang && (
-              <div className="absolute right-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline py-1 w-36 z-[60] animate-fadeIn">
-
-                {[
-                  { value: 'en', label: 'English' },
-                  { value: 'te', label: 'తెలుగు' },
-                ].map((item) => (
-                  <button
-                    type="button"
-                    key={item.value}
-                    onClick={() => {
-                      setLang(item.value);
-                      setShowLang(false);
-                    }}
-                    className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-sm ${
-                      lang === item.value ? 'font-bold text-news-red' : ''
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-
-              </div>
-            )}
-          </div>
-
-          {/* WEATHER */}
-
-          <div
-            className="flex items-center gap-1.5 px-2 py-2 text-white"
-            title={weather ? `${weather.place}: ${weather.temperature}°C` : 'Weather'}
-            aria-live="polite"
-          >
-            {weatherLoading ? (
-              <CloudSun size={20} className="animate-pulse" />
-            ) : weather ? (
-              <>
-                <WeatherIcon code={weather.code} />
-
-                <span className="text-sm font-semibold whitespace-nowrap">
-                  {weather.temperature}°C
-                </span>
-
-                <span className="hidden xl:inline text-xs max-w-[85px] truncate">
-                  {weather.place}
-                </span>
-              </>
-            ) : (
-              <span className="flex items-center gap-1 text-xs">
-                <CloudSun size={20} />
-                <span className="hidden xl:inline">
-                  {weatherError ? 'N/A' : 'Weather'}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {/* LOCATION */}
-
-          <div className="relative" ref={locRef}>
-            <button
-              type="button"
-              onClick={() => {
-                setShowLoc((s) => !s);
+                setLang(item.value as typeof lang);
                 setShowLang(false);
               }}
-              className="flex items-center gap-1.5 px-2 py-2 rounded-lg hover:bg-red-600 text-white transition-colors"
+              className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-sm border-0 ${
+                lang === item.value ? 'font-bold text-[#D90012]' : ''
+              }`}
             >
-              <MapPin size={19} />
-
-              <span className="hidden xl:inline text-sm font-medium max-w-[110px] truncate">
-                {district}
-              </span>
-
-              <ChevronDown size={14} />
+              {item.label}
             </button>
-
-            {showLoc && (
-              <div className="absolute right-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline py-1 w-48 max-h-72 overflow-auto z-[60] animate-fadeIn">
-
-                <div className="px-3 py-2 text-[10px] uppercase tracking-wider text-news-slate font-semibold">
-                  {t('header.location')}
-                </div>
-
-                {LOCATIONS.map((l) => (
-                  <button
-                    type="button"
-                    key={l}
-                    onClick={() => {
-                      setLocation(l);
-                      setShowLoc(false);
-                    }}
-                    className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs ${
-                      location === l ? 'font-bold text-news-red' : ''
-                    }`}
-                  >
-                    {l}
-                  </button>
-                ))}
-
-                <div className="border-t border-news-ash my-1" />
-
-                <div className="px-3 py-2 text-[10px] uppercase tracking-wider text-news-slate font-semibold">
-                  {t('header.district')}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDistrict('All Districts');
-                    setShowLoc(false);
-                  }}
-                  className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs ${
-                    district === 'All Districts' ? 'font-bold text-news-red' : ''
-                  }`}
-                >
-                  {t('header.allDistricts')}
-                </button>
-
-                {DISTRICTS.map((d) => (
-                  <button
-                    type="button"
-                    key={d}
-                    onClick={() => {
-                      setDistrict(d);
-                      setShowLoc(false);
-                    }}
-                    className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs ${
-                      district === d ? 'font-bold text-news-red' : ''
-                    }`}
-                  >
-                    {d}
-                  </button>
-                ))}
-
-              </div>
-            )}
-          </div>
-
-          {/* CALENDAR */}
-
-          <button
-            type="button"
-            onClick={() => navigate({ name: 'calendar' })}
-            className="p-2 rounded-lg hover:bg-red-600 text-white transition-colors"
-            aria-label="Open calendar"
-            title="Calendar"
-          >
-            <CalendarDays size={20} />
-          </button>
-
+          ))}
         </div>
+      )}
+    </div>
+  );
 
-        {/* NOTIFICATIONS AND PROFILE */}
+  // ============================================
+  // SIGN-IN AND PROFILE DROPDOWN
+  // ============================================
 
-        <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-
-          {/* NOTIFICATIONS */}
-
-          <div className="relative" ref={notifRef}>
-            <button
-              type="button"
-              onClick={() => setShowNotifs((s) => !s)}
-              className="relative p-2 hover:bg-red-600 rounded-full transition-colors"
-              aria-label="Notifications"
-            >
-              <Bell size={20} className="text-white" />
-
-              {unread > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-news-red text-white text-[10px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1 animate-pulseRed">
-                  {unread}
-                </span>
+  const ProfileDropdown = ({ mobile = false }: DropdownProps) => (
+    <div
+      className="position-relative relative shrink-0"
+      ref={mobile ? mobileProfileRef : desktopProfileRef}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          setShowProfile((s) => !s);
+          setShowLoc(false);
+          setShowLang(false);
+          setShowTopSearch(false);
+        }}
+        className={
+          mobile
+            ? 'flex items-center justify-center w-8 h-8 text-white hover:text-[#D90012] border-0 bg-transparent'
+            : session?.type
+            ? 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2 py-1 rounded-full text-[11px] font-bold transition-colors border-0'
+            : 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2.5 py-1.5 rounded-full font-bold text-[10px] transition-colors whitespace-nowrap shadow-sm border-0'
+        }
+        aria-label="Sign in or profile"
+        aria-expanded={showProfile}
+        title="Sign in / Profile"
+      >
+        {session?.type ? (
+          <>
+            <div className="w-6 h-6 rounded-full bg-white text-[#00132F] flex items-center justify-center text-xs font-bold overflow-hidden">
+              {currentUser?.photo || currentReporter?.photo ? (
+                <img
+                  src={currentUser?.photo || currentReporter?.photo}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                currentUser?.fullName?.[0] ||
+                currentReporter?.fullName?.[0] ||
+                'U'
               )}
-            </button>
+            </div>
 
-            {showNotifs && (
-              <div className="absolute right-0 top-12 bg-white text-news-ink rounded-md shadow-headline w-80 max-w-[90vw] animate-fadeIn">
-
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-news-ash">
-                  <span className="font-bold text-sm">
-                    {t('common.notifications')}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowNotifs(false);
-                      navigate({ name: 'notifications' });
-                    }}
-                    className="text-xs text-news-red hover:underline"
-                  >
-                    {t('common.viewAll')}
-                  </button>
-                </div>
-
-                <div className="max-h-80 overflow-auto">
-
-                  {notifs.length === 0 && (
-                    <p className="px-4 py-4 text-xs text-news-slate">
-                      No notifications available.
-                    </p>
-                  )}
-
-                  {notifs.slice(0, 5).map((n) => (
-                    <button
-                      type="button"
-                      key={n.id}
-                      onClick={() => {
-                        setShowNotifs(false);
-
-                        if (n.articleId) {
-                          navigate({
-                            name: 'article',
-                            id: n.articleId,
-                          });
-                        } else {
-                          navigate({ name: 'notifications' });
-                        }
-                      }}
-                      className={`block w-full text-left px-4 py-2.5 border-b border-news-ash/60 hover:bg-news-ash/40 ${
-                        !n.read ? 'bg-news-red/5' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-2">
-
-                        {!n.read && (
-                          <span className="bg-news-red rounded-full w-2 h-2 mt-1.5 shrink-0" />
-                        )}
-
-                        <div className="min-w-0">
-                          <div className="text-xs font-semibold text-news-ink truncate">
-                            {n.title}
-                          </div>
-
-                          <div className="text-[11px] text-news-slate truncate">
-                            {n.body}
-                          </div>
-                        </div>
-
-                      </div>
-                    </button>
-                  ))}
-
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* PROFILE / SIGN IN */}
-
-          <div className="relative" ref={profileRef}>
-
-            {session?.type ? (
-
-              <button
-                type="button"
-                onClick={() => setShowProfile((s) => !s)}
-                className="flex items-center gap-2 bg-white hover:bg-red-50 px-2 sm:px-3 py-1.5 rounded-full transition-colors"
-              >
-                <div className="w-7 h-7 rounded-full bg-[#d71920] text-white flex items-center justify-center text-xs font-bold overflow-hidden">
-
-                  {currentUser?.photo || currentReporter?.photo ? (
-                    <img
-                      src={currentUser?.photo || currentReporter?.photo}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    currentUser?.fullName?.[0] ||
-                    currentReporter?.fullName?.[0] ||
-                    'U'
-                  )}
-
-                </div>
-
-                <span className="text-xs font-semibold text-news-ink hidden sm:inline max-w-[100px] truncate">
+            {!mobile && (
+              <>
+                <span className="max-w-[75px] truncate">
                   {currentUser?.fullName?.split(' ')[0] ||
                     currentReporter?.fullName?.split(' ')[0]}
                 </span>
-
-                <ChevronDown size={14} className="text-news-slate" />
-
-              </button>
-
-            ) : (
-
-              <button
-                type="button"
-                onClick={() => setShowProfile((s) => !s)}
-                className="flex items-center gap-1.5 bg-[#d71920] hover:bg-news-red text-white px-3 sm:px-4 py-2 rounded-full transition-colors text-sm font-semibold"
-              >
-                <User size={16} />
-
-                <span className="hidden sm:inline">
-                  {t('common.signIn')}
-                </span>
-              </button>
-
+                <ChevronDown size={11} />
+              </>
             )}
+          </>
+        ) : mobile ? (
+          <UserRoundPlus size={21} />
+        ) : (
+          <>
+            <UserRoundPlus size={13} />
+            <span>SIGN IN</span>
+          </>
+        )}
+      </button>
 
-            {showProfile && (
-              <div className="absolute right-0 top-12 bg-white text-news-ink rounded-md shadow-headline w-52 animate-fadeIn py-1">
+      {showProfile && (
+        <div className="absolute right-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline w-52 animate-fadeIn py-1 z-[500]">
+          {session?.type ? (
+            <>
+              <div className="px-4 py-2 border-b border-news-ash">
+                <div className="text-sm font-semibold truncate">
+                  {currentUser?.fullName || currentReporter?.fullName}
+                </div>
 
-                {session?.type ? (
+                <div className="text-[11px] text-news-slate truncate">
+                  {currentUser?.email || currentReporter?.email}
+                </div>
 
-                  <>
-                    <div className="px-4 py-2 border-b border-news-ash">
-
-                      <div className="text-sm font-semibold truncate">
-                        {currentUser?.fullName || currentReporter?.fullName}
-                      </div>
-
-                      <div className="text-[11px] text-news-slate truncate">
-                        {currentUser?.email || currentReporter?.email}
-                      </div>
-
-                      {session.type === 'reporter' && currentReporter && (
-                        <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-news-red">
-                          {currentReporter.verificationStatus}
-                        </div>
-                      )}
-
-                    </div>
-
-                    {session.type === 'user' && (
-                      <MenuItem
-                        icon={<User size={14} />}
-                        label={t('common.profile')}
-                        onClick={() => {
-                          setShowProfile(false);
-                          navigate({ name: 'profile' });
-                        }}
-                      />
-                    )}
-
-                    {session.type === 'reporter' && (
-                      <MenuItem
-                        icon={<Newspaper size={14} />}
-                        label={t('ReporterDashboard')}
-                        onClick={() => {
-                          setShowProfile(false);
-                          navigate({ name: 'reporterDashboard' });
-                        }}
-                      />
-                    )}
-
-                    <MenuItem
-                      icon={<LogOut size={14} />}
-                      label={t('common.logout')}
-                      onClick={() => {
-                        setShowProfile(false);
-                        logout();
-                      }}
-                      danger
-                    />
-                  </>
-
-                ) : (
-
-                  <>
-                    <MenuItem
-                      icon={<User size={14} />}
-                      label={t('UserLogin')}
-                      onClick={() => {
-                        setShowProfile(false);
-                        navigate({ name: 'login' });
-                      }}
-                    />
-
-                    <MenuItem
-                      icon={<Newspaper size={14} />}
-                      label={t('ReporterLogin')}
-                      onClick={() => {
-                        setShowProfile(false);
-                        navigate({ name: 'reporterLogin' });
-                      }}
-                    />
-
-                    <div className="border-t border-news-ash my-1" />
-
-                    <MenuItem
-                      icon={<User size={14} />}
-                      label={t('UserRegister')}
-                      onClick={() => {
-                        setShowProfile(false);
-                        navigate({ name: 'userRegister' });
-                      }}
-                    />
-
-                    <MenuItem
-                      icon={<Newspaper size={14} />}
-                      label={('ReporterRegister')}
-                      onClick={() => {
-                        setShowProfile(false);
-                        navigate({ name: 'reporterRegister' });
-                      }}
-                    />
-                  </>
-
+                {session.type === 'reporter' && currentReporter && (
+                  <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#D90012]">
+                    {currentReporter.verificationStatus}
+                  </div>
                 )}
-
               </div>
-            )}
 
-          </div>
+              {session.type === 'user' && (
+                <MenuItem
+                  icon={<User size={14} />}
+                  label={t('common.profile')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'profile' });
+                  }}
+                />
+              )}
 
+              {session.type === 'reporter' && (
+                <MenuItem
+                  icon={<Newspaper size={14} />}
+                  label={t('ReporterDashboard')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'reporterDashboard' });
+                  }}
+                />
+              )}
+
+              <MenuItem
+                icon={<LogOut size={14} />}
+                label={t('common.logout')}
+                onClick={() => {
+                  setShowProfile(false);
+                  logout();
+                }}
+                danger
+              />
+            </>
+          ) : (
+            <>
+              <MenuItem
+                icon={<User size={14} />}
+                label={t('UserLogin')}
+                onClick={() => {
+                  setShowProfile(false);
+                  navigate({ name: 'login' });
+                }}
+              />
+
+              <MenuItem
+                icon={<Newspaper size={14} />}
+                label={t('ReporterLogin')}
+                onClick={() => {
+                  setShowProfile(false);
+                  navigate({ name: 'reporterLogin' });
+                }}
+              />
+
+              <div className="border-t border-news-ash my-1" />
+
+              <MenuItem
+                icon={<User size={14} />}
+                label={t('UserRegister')}
+                onClick={() => {
+                  setShowProfile(false);
+                  navigate({ name: 'userRegister' });
+                }}
+              />
+
+              <MenuItem
+                icon={<Newspaper size={14} />}
+                label="Reporter Register"
+                onClick={() => {
+                  setShowProfile(false);
+                  navigate({ name: 'reporterRegister' });
+                }}
+              />
+            </>
+          )}
         </div>
-      </div>
+      )}
+    </div>
+  );
 
-      {/* MOBILE SEARCH */}
+  // ============================================
+  // HEADER JSX
+  // ============================================
 
-      <div className="md:hidden px-3 pb-3">
-        <form onSubmit={submitSearch} className="flex w-full">
+  return (
+    <header className="sticky top-0 z-50 bg-[#00132F] shadow-card">
 
-          <input
-            type="text"
-            value={searchQ}
-            onChange={(e) => setSearchQ(e.target.value)}
-            placeholder={t('common.search')}
-            className="flex-1 min-w-0 px-3 py-2 border-2 border-news-ink border-r-0 rounded-l text-sm focus:outline-none focus:border-news-red"
-          />
+      {/* MOBILE TOP ROW */}
 
-          <button
-            type="submit"
-            className="bg-news-ink hover:bg-news-red text-white px-4 rounded-r transition-colors"
-          >
-            <Search size={16} />
-          </button>
+      <div className="md:hidden bg-[#00132F] border-b border-white/15">
+        <div className="container-fluid px-2">
+          <div className="flex items-center justify-between gap-1 min-h-[48px]">
 
-        </form>
-      </div>
+            <LocationDropdown
+              mobile
+              location={location}
+              setLocation={setLocation}
+              district={district}
+              setDistrict={setDistrict}
+              showLoc={showLoc}
+              setShowLoc={setShowLoc}
+              setShowLang={setShowLang}
+              setShowProfile={setShowProfile}
+              setShowTopSearch={setShowTopSearch}
+              t={t}
+              containerRef={mobileLocRef}
+            />
 
-      {/* CATEGORY NAVIGATION - AUDIO NEWS ALWAYS VISIBLE */}
+            <LanguageDropdown mobile />
 
-      <nav className="bg-black text-white border-t border-white/20">
-        <div className="max-w-7xl mx-auto flex items-center gap-0 overflow-x-auto no-scrollbar">
-
-          {[
-            ...CATEGORIES.filter((cat) => cat !== 'Audio News'),
-            'Audio News',
-          ].map((cat) => (
+            {/* NOTIFICATIONS ICON */}
             <button
               type="button"
-              key={cat}
-              onClick={() => handleCategoryClick(cat)}
-              className="shrink-0 px-4 py-3 text-sm font-semibold whitespace-nowrap text-white hover:bg-red-600 transition-colors flex items-center gap-1.5"
+              onClick={() => {
+                setShowLoc(false);
+                setShowLang(false);
+                setShowProfile(false);
+                setShowTopSearch(false);
+                navigate({ name: 'notifications' });
+              }}
+              className="flex items-center justify-center w-7 h-8 text-white hover:text-[#D90012] border-0 bg-transparent shrink-0"
+              aria-label="Notifications"
+              title="Notifications"
             >
-              {cat === 'Audio News' ? (
-                <>
-                  <Headphones size={16} />
-                  <span>Audio News</span>
-                </>
-              ) : (
-                t(`nav.${cat}`)
-              )}
+              <Bell size={18} />
             </button>
-          ))}
 
+            {/* VISIBLE SEARCH BAR */}
+            <div className="flex-1 min-w-[65px] max-w-[180px]">
+              <SearchPopup
+                mobile
+                searchQ={searchQ}
+                setSearchQ={setSearchQ}
+                showTopSearch={showTopSearch}
+                setShowTopSearch={setShowTopSearch}
+                submitSearch={submitSearch}
+                searchRef={mobileSearchRef}
+                t={t}
+                setShowLoc={setShowLoc}
+                setShowLang={setShowLang}
+                setShowProfile={setShowProfile}
+              />
+            </div>
+
+            {/* SIGN-IN ICON ONLY */}
+            <ProfileDropdown mobile />
+
+          </div>
         </div>
-      </nav>
+      </div>
 
+      {/* DESKTOP TOP HEADER */}
+
+      <div className="hidden md:block bg-[#00132F] border-b border-white/15">
+        <div className="container-fluid max-w-7xl mx-auto px-3 sm:px-5">
+          <div className="d-flex flex items-center justify-content-between justify-between gap-4 min-h-[54px]">
+
+            {/* LEFT SIDE */}
+            <div className="d-flex flex items-center gap-3 shrink-0">
+              <LocationDropdown
+                location={location}
+                setLocation={setLocation}
+                district={district}
+                setDistrict={setDistrict}
+                showLoc={showLoc}
+                setShowLoc={setShowLoc}
+                setShowLang={setShowLang}
+                setShowProfile={setShowProfile}
+                setShowTopSearch={setShowTopSearch}
+                t={t}
+                containerRef={desktopLocRef}
+              />
+
+              <div className="h-4 border-l border-white/20" />
+
+              <LanguageDropdown />
+
+              <div className="h-4 border-l border-white/20" />
+
+              {/* WEATHER */}
+              <div className="flex items-center gap-1.5 text-white">
+                {weatherLoading ? (
+                  <CloudSun
+                    size={19}
+                    className="text-[#FFC107] animate-pulse"
+                    fill="#FFD54F"
+                    stroke="#F59E0B"
+                  />
+                ) : weather ? (
+                  <>
+                    <WeatherIcon code={weather.code} />
+
+                    <span className="text-xs font-semibold whitespace-nowrap">
+                      {weather.temperature}°C
+                    </span>
+
+                    <span className="hidden xl:inline text-xs max-w-[75px] truncate">
+                      {weather.place}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CloudSun
+                      size={19}
+                      className="text-[#F59E0B]"
+                      fill="#FFD54F"
+                      stroke="#F59E0B"
+                    />
+
+                    <span className="text-xs">
+                      {weatherError ? 'N/A' : 'Weather'}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="h-4 border-l border-white/20" />
+
+              {/* CALENDAR */}
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'calendar' })}
+                className="text-white hover:text-[#D90012] transition-colors p-1 border-0 bg-transparent"
+                aria-label="Calendar"
+                title="Calendar"
+              >
+                <CalendarDays size={17} />
+              </button>
+
+              <div className="h-5 w-px bg-white/40" />
+
+              {/* NOTIFICATIONS */}
+              <button
+                type="button"
+                onClick={() => navigate({ name: 'notifications' })}
+                className="relative text-white hover:text-[#D90012] transition-colors p-1 border-0 bg-transparent"
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <Bell size={17} />
+              </button>
+            </div>
+
+            {/* RIGHT SIDE */}
+            <div className="d-flex flex flex-1 items-center justify-end gap-3 min-w-0">
+
+              <div className="flex-1 max-w-[520px] min-w-[180px]">
+                <SearchPopup
+                  searchQ={searchQ}
+                  setSearchQ={setSearchQ}
+                  showTopSearch={showTopSearch}
+                  setShowTopSearch={setShowTopSearch}
+                  submitSearch={submitSearch}
+                  searchRef={desktopSearchRef}
+                  t={t}
+                />
+              </div>
+
+              <div className="h-6 w-px bg-white/40 shrink-0" />
+
+              {/* SOCIAL MEDIA */}
+              <div className="d-flex flex items-center gap-2 shrink-0">
+                <a
+                  href="https://www.youtube.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  title="YouTube"
+                  className="w-7 h-7 rounded-full bg-[#FF0033] flex items-center justify-center text-white hover:scale-110 transition-all shadow-sm"
+                >
+                  <Youtube size={15} fill="white" stroke="#FF0033" />
+                </a>
+
+                <a
+                  href="https://www.facebook.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  title="Facebook"
+                  className="w-7 h-7 rounded-full bg-[#1877F2] flex items-center justify-center text-white hover:scale-110 transition-all shadow-sm"
+                >
+                  <Facebook size={15} fill="white" stroke="#1877F2" />
+                </a>
+
+                <a
+                  href="https://www.instagram.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  title="Instagram"
+                  className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#FEDA75] via-[#E4405F] to-[#833AB4] flex items-center justify-center text-white hover:scale-110 transition-all shadow-sm"
+                >
+                  <Instagram
+                    size={15}
+                    className="text-white"
+                    strokeWidth={2.5}
+                  />
+                </a>
+              </div>
+
+              <div className="h-6 w-px bg-white/40 shrink-0" />
+
+              {/* SIGN IN */}
+              <div className="shrink-0">
+                <ProfileDropdown />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* MOBILE MAIN ROW */}
+
+      <div className="md:hidden bg-gradient-to-r from-[#00132F] via-[#003478] to-[#001B40] border-b-4 border-[#D90012]">
+        <div className="flex items-center h-[66px] px-1 gap-1">
+
+                {/* MOBILE LOGO */}
+<button
+  type="button"
+  onClick={() => handleCategoryClick('Home')}
+  className="flex items-center justify-center shrink-0 w-[135px] h-full bg-transparent border-0 p-0"
+  aria-label="MSR NEWS Home"
+>
+  <img
+    src="/images/msr-news-logo.png"
+    alt="MSR NEWS 24x7"
+    className="w-full h-full object-contain scale-125"
+  />
+</button>
+
+          {/* MOBILE CATEGORY NAVIGATION */}
+          <nav className="flex-1 min-w-0 flex items-center h-full">
+
+            {/* LEFT ARROW */}
+            <button
+              type="button"
+              onClick={() => scrollCategories('left', true)}
+              className="flex items-center justify-center w-6 h-full shrink-0 text-white bg-[#00132F]/60 hover:bg-[#D90012] border-0"
+              aria-label="Scroll categories left"
+            >
+              <ChevronLeft size={19} />
+            </button>
+
+            {/* CATEGORY LIST */}
+            <div
+              ref={mobileCategoryScrollRef}
+              className="flex-1 min-w-0 h-full flex items-center overflow-x-auto overflow-y-hidden no-scrollbar scroll-smooth"
+              style={{ scrollbarWidth: 'none' }}
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  data-category={cat}
+                  onClick={() => handleCategoryClick(cat)}
+                  className={`
+                    shrink-0 h-[42px] px-2.5 mx-0.5
+                    flex items-center justify-center gap-1
+                    rounded-lg whitespace-nowrap
+                    text-[11px] font-semibold
+                    border-0 transition-colors
+                    ${
+                      activeCategory === cat
+                        ? 'bg-[#D90012] text-white'
+                        : 'bg-transparent text-white hover:bg-[#D90012] hover:text-white'
+                    }
+                  `}
+                >
+                  {cat === 'Home' ? (
+                    <>
+                      <Home size={13} />
+                      <span>Home</span>
+                    </>
+                  ) : cat === 'Audio News' ? (
+                    <>
+                      <Headphones size={13} />
+                      <span>Audio News</span>
+                    </>
+                  ) : (
+                    t(`nav.${cat}`)
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* RIGHT ARROW */}
+            <button
+              type="button"
+              onClick={() => scrollCategories('right', true)}
+              className="flex items-center justify-center w-6 h-full shrink-0 text-white bg-[#00132F]/60 hover:bg-[#D90012] border-0"
+              aria-label="Scroll categories right"
+            >
+              <ChevronRight size={19} />
+            </button>
+
+          </nav>
+        </div>
+      </div>
+
+      {/* DESKTOP CATEGORIES ROW */}
+
+      <div className="hidden md:block h-[55px] bg-gradient-to-r from-[#00132F] via-[#003478] to-[#001B40] border-b-4 border-[#D90012]">
+        <div className="container-fluid max-w-7xl mx-auto px-1 sm:px-2 flex items-center h-full gap-0">
+
+          {/* LOGO */}
+          <button
+            type="button"
+            onClick={() => handleCategoryClick('Home')}
+            className="relative flex items-center justify-center h-full shrink-0 px-3 sm:px-5 bg-transparent border-0 shadow-none hover:bg-transparent transition-all duration-300 focus:outline-none"
+            aria-label="MSR NEWS 24x7 - Home"
+          >
+            <img
+              src="/images/msr-news-logo.png"
+              alt="MSR NEWS 24x7"
+              className="h-16 sm:h-20 md:h-20 w-auto max-w-[280px] object-contain bg-transparent shadow-none drop-shadow-none"
+            />
+          </button>
+
+          <nav className="flex-1 min-w-0 flex items-center h-full">
+
+            {/* LEFT ARROW */}
+            <button
+              type="button"
+              onClick={() => scrollCategories('left')}
+              className="h-full w-8 sm:w-10 shrink-0 flex items-center justify-center text-white bg-[#00132F]/80 hover:bg-[#D90012] transition-colors border-0"
+              aria-label="Scroll categories left"
+            >
+              <ChevronLeft size={21} strokeWidth={2.5} />
+            </button>
+
+            {/* CATEGORY LIST */}
+            <div
+              ref={categoryScrollRef}
+              className="flex-1 min-w-0 h-full flex items-center overflow-x-auto overflow-y-hidden no-scrollbar scroll-smooth"
+              style={{ scrollbarWidth: 'none' }}
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  data-category={cat}
+                  onClick={() => handleCategoryClick(cat)}
+                  className={`
+                    relative h-[calc(100%-8px)] mt-2 shrink-0
+                    px-2.5 sm:px-3 md:px-3.5
+                    flex items-center justify-center gap-1.5
+                    text-xs sm:text-sm md:text-base
+                    font-semibold whitespace-nowrap
+                    rounded-t-[14px]
+                    transition-all duration-200
+                    border-0
+                    ${
+                      activeCategory === cat
+                        ? 'bg-[#D90012] text-white shadow-md'
+                        : 'bg-transparent text-white hover:bg-[#D90012] hover:text-white hover:shadow-md'
+                    }
+                  `}
+                >
+                  {cat === 'Home' ? (
+                    <>
+                      <Home size={15} strokeWidth={2.5} />
+                      <span>Home</span>
+                    </>
+                  ) : cat === 'Audio News' ? (
+                    <>
+                      <Headphones size={15} />
+                      <span>Audio News</span>
+                    </>
+                  ) : (
+                    t(`nav.${cat}`)
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* RIGHT ARROW */}
+            <button
+              type="button"
+              onClick={() => scrollCategories('right')}
+              className="h-full w-8 sm:w-10 shrink-0 flex items-center justify-center text-white bg-[#00132F]/80 hover:bg-[#D90012] transition-colors border-0"
+              aria-label="Scroll categories right"
+            >
+              <ChevronRight size={21} strokeWidth={2.5} />
+            </button>
+          </nav>
+        </div>
+      </div>
     </header>
   );
 }
 
-// WEATHER ICON
+// ============================================
+// LOCATION DROPDOWN
+// Kept outside Header so typing only re-renders this component.
+// This prevents the search input from being remounted on each keystroke.
+// ============================================
 
-function WeatherIcon({ code }) {
-  if (code === 0) return <Sun size={20} />;
-  if (code <= 3) return <CloudSun size={20} />;
-  if (code <= 48) return <CloudFog size={20} />;
-  if (code <= 57) return <CloudDrizzle size={20} />;
+function LocationDropdown({
+  mobile = false,
+  location,
+  setLocation,
+  district,
+  setDistrict,
+  showLoc,
+  setShowLoc,
+  setShowLang,
+  setShowProfile,
+  setShowTopSearch,
+  t,
+  containerRef,
+}: LocationDropdownProps) {
+  const [locationQuery, setLocationQuery] = useState('');
+  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
+  const [loading, setLoading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  if (code <= 67 || (code >= 80 && code <= 82)) {
-    return <CloudRain size={20} />;
-  }
+  useEffect(() => {
+    const query = locationQuery.trim();
 
-  if (code <= 77) return <CloudSnow size={20} />;
-  if (code >= 95) return <CloudLightning size={20} />;
+    if (!showLoc || query.length < 2) {
+      setSuggestions([]);
+      setLoading(false);
+      return;
+    }
 
-  return <Cloud size={20} />;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=en&format=json&countryCode=IN`,
+          { signal: controller.signal }
+        );
+
+        if (!response.ok) throw new Error('Location search failed');
+        const data = await response.json();
+        if (!controller.signal.aborted) setSuggestions(data.results || []);
+      } catch (error) {
+        if (error instanceof Error && error.name !== 'AbortError') {
+          setSuggestions([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [locationQuery, showLoc]);
+
+  useEffect(() => {
+    if (!showLoc) return;
+
+    // Only the currently visible (mobile or desktop) dropdown should take focus.
+    const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
+    if (isMobileViewport !== mobile) return;
+
+    // Focus once when the dropdown opens; never refocus during typing.
+    const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [showLoc, mobile]);
+
+  const chooseLocation = (item: LocationSuggestion) => {
+    setLocation(item.name);
+    setShowLoc(false);
+    setLocationQuery('');
+    setSuggestions([]);
+  };
+
+  return (
+    <div className="position-relative relative shrink-0" ref={containerRef}>
+      <button
+        type="button"
+        onClick={() => {
+          setShowLoc((current) => !current);
+          setShowLang(false);
+          setShowProfile(false);
+          setShowTopSearch(false);
+        }}
+        className="d-flex flex items-center gap-1.5 text-white hover:text-[#D90012] transition-colors border-0 bg-transparent"
+        aria-label="Search and select location"
+        aria-expanded={showLoc}
+      >
+        <MapPin size={mobile ? 14 : 16} className="text-[#EF5350] shrink-0" />
+        <span className={`text-xs font-medium truncate ${mobile ? 'max-w-[65px] text-[10px]' : 'max-w-[95px]'}`}>
+          {location || district}
+        </span>
+        <ChevronDown size={10} />
+      </button>
+
+      {showLoc && (
+        <div className={`absolute left-0 top-full mt-2 bg-white text-news-ink rounded-lg shadow-headline w-[min(290px,calc(100vw-24px))] z-[500] overflow-hidden ${mobile ? 'max-h-[min(380px,70vh)]' : 'max-h-[420px]'}`}>
+          <div className="p-3 border-b border-news-ash">
+            <div className="text-[10px] uppercase tracking-wider text-news-slate font-semibold mb-2">
+              Search Location
+            </div>
+            <div className="flex items-center gap-2 h-9 px-2.5 border border-gray-300 rounded-md focus-within:border-[#D90012] focus-within:ring-1 focus-within:ring-[#D90012]/20">
+              <Search size={15} className="text-gray-500 shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={locationQuery}
+                onChange={(event) => setLocationQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setShowLoc(false);
+                  if (event.key === 'Enter' && suggestions[0]) {
+                    event.preventDefault();
+                    chooseLocation(suggestions[0]);
+                  }
+                }}
+                placeholder="Type city, town or area..."
+                autoComplete="off"
+                className="w-full min-w-0 h-full text-xs text-news-ink bg-transparent outline-none placeholder:text-gray-400"
+                aria-label="Search for a location"
+              />
+              {locationQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLocationQuery('');
+                    inputRef.current?.focus();
+                  }}
+                  className="text-gray-400 hover:text-[#D90012] text-sm border-0 bg-transparent"
+                  aria-label="Clear location search"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            <p className="text-[10px] text-news-slate mt-1.5">
+              Search for cities and towns in India
+            </p>
+          </div>
+
+          <div className="max-h-44 overflow-y-auto">
+            {locationQuery.trim().length < 2 ? (
+              <div className="px-3 py-3 text-xs text-news-slate">
+                Type at least 2 letters to see matching locations.
+              </div>
+            ) : loading ? (
+              <div className="px-3 py-3 text-xs text-news-slate flex items-center gap-2">
+                <span className="w-3 h-3 border-2 border-gray-300 border-t-[#D90012] rounded-full animate-spin" />
+                Finding locations...
+              </div>
+            ) : suggestions.length ? (
+              suggestions.map((item) => (
+                <button
+                  key={`${item.id}-${item.latitude}-${item.longitude}`}
+                  type="button"
+                  onClick={() => chooseLocation(item)}
+                  className={`flex flex-col w-full text-left px-3 py-2 hover:bg-news-ash border-0 bg-transparent ${location === item.name ? 'bg-red-50' : ''}`}
+                >
+                  <span className={`text-xs font-semibold ${location === item.name ? 'text-[#D90012]' : 'text-news-ink'}`}>
+                    {item.name}
+                  </span>
+                  <span className="text-[10px] text-news-slate">
+                    {[item.admin1, item.admin2, item.country].filter(Boolean).join(', ')}
+                  </span>
+                </button>
+              ))
+            ) : (
+              <div className="px-3 py-3 text-xs text-news-slate">
+                No matching locations found. Try another spelling.
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-news-ash max-h-40 overflow-y-auto">
+            <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-news-slate font-semibold">
+              Select District
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setDistrict('All Districts');
+                setLocation('');
+                setShowLoc(false);
+                setLocationQuery('');
+              }}
+              className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${district === 'All Districts' ? 'font-bold text-[#D90012]' : ''}`}
+            >
+              {t('header.allDistricts')}
+            </button>
+            {DISTRICTS.map((item: string) => (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  setDistrict(item);
+                  setLocation('');
+                  setShowLoc(false);
+                  setLocationQuery('');
+                }}
+                className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${district === item ? 'font-bold text-[#D90012]' : ''}`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-// MENU ITEM COMPONENT
+// ============================================
+// SEARCH POPUP
+// ============================================
 
-function MenuItem({ icon, label, onClick, danger }) {
+function SearchPopup({
+  mobile = false,
+  searchQ,
+  setSearchQ,
+  showTopSearch,
+  setShowTopSearch,
+  submitSearch,
+  searchRef,
+  t,
+}: SearchPopupProps) {
+  return (
+    <div className="relative w-full" ref={searchRef}>
+      {mobile ? (
+        /* MOBILE: ALWAYS VISIBLE SEARCH INPUT */
+        <form
+          onSubmit={submitSearch}
+          className="flex items-center w-full h-8 bg-white/5 border border-white/70 rounded-full overflow-hidden"
+        >
+          <input
+            type="text"
+            value={searchQ}
+            onChange={(event) => setSearchQ(event.target.value)}
+            placeholder={t('common.search')}
+            className="flex-1 min-w-0 w-0 h-full px-2 text-[11px] text-white bg-transparent outline-none placeholder:text-white/65"
+            aria-label="Search news"
+          />
+
+          <button
+            type="submit"
+            className="flex items-center justify-center w-7 h-full shrink-0 bg-[#D90012] text-white hover:bg-red-700 border-0"
+            aria-label="Submit search"
+          >
+            <Search size={14} />
+          </button>
+        </form>
+      ) : (
+        /* DESKTOP SEARCH */
+        <form
+          onSubmit={submitSearch}
+          className="flex items-center w-full h-8 bg-white/5 border border-white/75 rounded-full overflow-hidden backdrop-blur-sm shadow-[inset_0_1px_3px_rgba(255,255,255,0.25),0_0_8px_rgba(255,255,255,0.12)]"
+        >
+          <input
+            type="text"
+            value={searchQ}
+            onChange={(event) => setSearchQ(event.target.value)}
+            placeholder="Search news..."
+            className="flex-1 min-w-0 h-full px-3 text-xs text-white bg-transparent outline-none placeholder:text-white/65"
+          />
+
+          <button
+            type="submit"
+            className="flex items-center justify-center h-full w-9 shrink-0 bg-[#D90012] text-white hover:bg-red-700 transition-colors border-0"
+            aria-label="Submit search"
+            title="Search"
+          >
+            <Search size={15} strokeWidth={2.5} />
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+// ============================================
+// WEATHER ICONS
+// ============================================
+
+function WeatherIcon({ code }: WeatherIconProps) {
+  if (code === 0) {
+    return (
+      <Sun
+        size={19}
+        className="text-[#F59E0B]"
+        fill="#FFD43B"
+        stroke="#F59E0B"
+      />
+    );
+  }
+
+  if (code <= 3) {
+    return (
+      <CloudSun
+        size={19}
+        className="text-[#F59E0B]"
+        fill="#FFD43B"
+        stroke="#F59E0B"
+      />
+    );
+  }
+
+  if (code <= 48) {
+    return (
+      <CloudFog
+        size={19}
+        className="text-[#78909C]"
+        fill="#CFD8DC"
+        stroke="#78909C"
+      />
+    );
+  }
+
+  if (code <= 57) {
+    return (
+      <CloudDrizzle
+        size={19}
+        className="text-[#0288D1]"
+        fill="#B3E5FC"
+        stroke="#0288D1"
+      />
+    );
+  }
+
+  if (code <= 67 || (code >= 80 && code <= 82)) {
+    return (
+      <CloudRain
+        size={19}
+        className="text-[#1976D2]"
+        fill="#90CAF9"
+        stroke="#1976D2"
+      />
+    );
+  }
+
+  if (code <= 77 || (code >= 85 && code <= 86)) {
+    return (
+      <CloudSnow
+        size={19}
+        className="text-[#00ACC1]"
+        fill="#B2EBF2"
+        stroke="#00ACC1"
+      />
+    );
+  }
+
+  if (code >= 95) {
+    return (
+      <CloudLightning
+        size={19}
+        className="text-[#F9A825]"
+        fill="#FFE082"
+        stroke="#F9A825"
+      />
+    );
+  }
+
+  return (
+    <Cloud
+      size={19}
+      className="text-[#78909C]"
+      fill="#CFD8DC"
+      stroke="#78909C"
+    />
+  );
+}
+
+// ============================================
+// MENU ITEM
+// ============================================
+
+function MenuItem({
+  icon,
+  label,
+  onClick,
+  danger = false,
+}: MenuItemProps) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2 text-sm w-full text-left hover:bg-news-ash transition-colors ${
+      className={`flex items-center gap-2 px-4 py-2 text-sm w-full text-left hover:bg-news-ash transition-colors border-0 bg-transparent ${
         danger
           ? 'text-news-red hover:bg-news-red/10'
           : 'text-news-ink'

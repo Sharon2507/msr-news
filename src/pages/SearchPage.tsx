@@ -1,327 +1,260 @@
 
 // @ts-nocheck
-import React, { useState } from 'react';
+
+import React, { useMemo } from 'react';
+import { useApp } from '../context';
+import { loadArticles } from '../storage';
 import {
-  User,
-  Mail,
-  Phone,
-  Lock,
-  Eye,
-  EyeOff,
-  UserPlus,
+  Search,
+  Newspaper,
   ArrowLeft,
-  AlertCircle,
+  CalendarDays,
+  X,
 } from 'lucide-react';
 
-import { useApp } from '../context';
 import {
-  loadUsers,
-  saveUsers,
-  genId,
-} from '../storage';
+  ArticleCard,
+  SectionTitle,
+} from '../components/ui';
 
-import {
-  AuthShell,
-  Field,
-  FieldError,
-  inputCls,
-  submitBtn,
-  authText,
-} from './AuthShared';
+import { getArticleText } from '../articleTranslations';
 
-export function UserRegisterPage() {
-  const { lang, navigate, showToast } = useApp();
+export default function SearchPage() {
+  const { route, navigate, lang } = useApp();
 
-  const [form, setForm] = useState({
-    fullName: '',
-    email: '',
-    mobile: '',
-    password: '',
-    confirmPassword: '',
-  });
+  // Get search query from the URL
+  const query =
+    route.name === 'search' ? (route.q || '').trim() : '';
 
-  const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const msg = (value) => authText(lang, value);
-
-  const updateField = (field, value) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-
-    setErrors((previous) => ({
-      ...previous,
-      [field]: '',
-    }));
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!form.fullName.trim()) {
-      newErrors.fullName = msg('Please enter your full name.');
-    }
-
-    if (!form.email.trim()) {
-      newErrors.email = msg('Please enter your email address.');
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      newErrors.email = msg('Please enter a valid email address.');
-    }
-
-    if (!form.mobile.trim()) {
-      newErrors.mobile = msg('Please enter your mobile number.');
-    } else if (!/^[6-9]\d{9}$/.test(form.mobile.trim())) {
-      newErrors.mobile = msg('Enter a valid 10-digit mobile number.');
-    }
-
-    if (!form.password) {
-      newErrors.password = msg('Please enter a password.');
-    } else if (form.password.length < 8) {
-      newErrors.password = msg('Password must contain at least 8 characters.');
-    }
-
-    if (!form.confirmPassword) {
-      newErrors.confirmPassword = msg('Please confirm your password.');
-    } else if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = msg('Passwords do not match.');
-    }
-
-    const users = loadUsers() || [];
-
-    const existingEmail = users.some(
-      (user) =>
-        user.email?.toLowerCase() === form.email.trim().toLowerCase()
+  // Load published news articles
+  const articles = useMemo(() => {
+    return (loadArticles() || []).filter(
+      (article) =>
+        article.status === 'published' ||
+        article.status === undefined
     );
+  }, []);
 
-    const existingMobile = users.some(
-      (user) => user.mobile === form.mobile.trim()
-    );
+  // Search news articles
+  const searchResults = useMemo(() => {
+    if (!query) return [];
 
-    if (existingEmail) {
-      newErrors.email = msg('This email is already registered.');
-    }
+    const searchTerm = query.toLowerCase();
 
-    if (existingMobile) {
-      newErrors.mobile = msg('This mobile number is already registered.');
-    }
+    return articles.filter((article) => {
+      let translatedTitle = '';
+      let translatedDescription = '';
+      let translatedContent = '';
 
-    setErrors(newErrors);
+      try {
+        const translated = getArticleText(article, lang);
 
-    return Object.keys(newErrors).length === 0;
-  };
+        if (typeof translated === 'string') {
+          translatedContent = translated;
+        } else if (translated) {
+          translatedTitle =
+            translated.title || '';
+          translatedDescription =
+            translated.description || translated.summary || '';
+          translatedContent =
+            translated.content || translated.body || '';
+        }
+      } catch (error) {
+        console.error('Article translation error:', error);
+      }
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+      const searchableText = [
+        article.title,
+        article.description,
+        article.summary,
+        article.content,
+        article.body,
+        article.category,
+        article.district,
+        article.location,
+        article.author,
+        article.tags,
+        translatedTitle,
+        translatedDescription,
+        translatedContent,
+      ]
+        .flat()
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
 
-    if (!validateForm()) return;
-
-    setLoading(true);
-
-    try {
-      const users = loadUsers() || [];
-
-      const newUser = {
-        id: genId(),
-        fullName: form.fullName.trim(),
-        name: form.fullName.trim(),
-        email: form.email.trim().toLowerCase(),
-        mobile: form.mobile.trim(),
-        password: form.password,
-        role: 'user',
-        createdAt: new Date().toISOString(),
-      };
-
-      saveUsers([...users, newUser]);
-
-      showToast(
-        msg('Registration successful! Please login.'),
-        'success'
-      );
-
-      navigate('login');
-    } catch (error) {
-      console.error('Registration error:', error);
-
-      showToast(
-        msg('Registration failed. Please try again.'),
-        'error'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+      return searchableText.includes(searchTerm);
+    });
+  }, [articles, query, lang]);
 
   return (
-    <AuthShell
-      title="Create Your Account"
-      subtitle="Join MSR NEWS and stay updated with the latest news"
-      showGoogle={false}
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="min-h-screen bg-[#f7f4ef]">
 
-        {/* Full Name */}
-        <Field
-          label="Full Name"
-          error={errors.fullName}
-        >
-          <div className="relative">
-            <User
-              size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="text"
-              value={form.fullName}
-              onChange={(e) =>
-                updateField('fullName', e.target.value)
-              }
-              placeholder={msg('Enter your full name')}
-              className={`${inputCls} pl-11`}
-              autoComplete="name"
-            />
-          </div>
-        </Field>
+      {/* Search Header */}
+      <section className="bg-gradient-to-r from-[#00132F] via-[#003478] to-[#1266B5] px-4 py-7 sm:px-8 sm:py-9">
+        <div className="mx-auto max-w-7xl">
 
-        {/* Email */}
-        <Field
-          label="Email Address"
-          error={errors.email}
-        >
-          <div className="relative">
-            <Mail
-              size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) =>
-                updateField('email', e.target.value)
-              }
-              placeholder={msg('Enter your email address')}
-              className={`${inputCls} pl-11`}
-              autoComplete="email"
-            />
-          </div>
-        </Field>
-
-        {/* Mobile */}
-        <Field
-          label="Mobile Number"
-          error={errors.mobile}
-        >
-          <div className="relative">
-            <Phone
-              size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type="tel"
-              value={form.mobile}
-              onChange={(e) =>
-                updateField('mobile', e.target.value)
-              }
-              placeholder={msg('Enter 10-digit mobile number')}
-              maxLength={10}
-              className={`${inputCls} pl-11`}
-              autoComplete="tel"
-            />
-          </div>
-        </Field>
-
-        {/* Password */}
-        <Field
-          label="Password"
-          error={errors.password}
-        >
-          <div className="relative">
-            <Lock
-              size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type={showPassword ? 'text' : 'password'}
-              value={form.password}
-              onChange={(e) =>
-                updateField('password', e.target.value)
-              }
-              placeholder={msg('Create a password')}
-              className={`${inputCls} pl-11 pr-12`}
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-600"
-            >
-              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
-          </div>
-        </Field>
-
-        {/* Confirm Password */}
-        <Field
-          label="Confirm Password"
-          error={errors.confirmPassword}
-        >
-          <div className="relative">
-            <Lock
-              size={19}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-            />
-            <input
-              type={showConfirmPassword ? 'text' : 'password'}
-              value={form.confirmPassword}
-              onChange={(e) =>
-                updateField('confirmPassword', e.target.value)
-              }
-              placeholder={msg('Confirm your password')}
-              className={`${inputCls} pl-11 pr-12`}
-              autoComplete="new-password"
-            />
-            <button
-              type="button"
-              onClick={() =>
-                setShowConfirmPassword(!showConfirmPassword)
-              }
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-red-600"
-            >
-              {showConfirmPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-            </button>
-          </div>
-        </Field>
-
-        {/* Submit */}
-        <button
-          type="submit"
-          disabled={loading}
-          className={`${submitBtn} flex w-full items-center justify-center gap-2`}
-        >
-          <UserPlus size={19} />
-          {loading
-            ? msg('Creating Account...')
-            : msg('Create Account')}
-        </button>
-
-        {/* Login Link */}
-        <div className="pt-3 text-center text-sm text-gray-600">
-          {msg('Already have an account?')}{' '}
           <button
-            type="button"
-            onClick={() => navigate('login')}
-            className="font-bold text-red-600 hover:text-red-700"
+            onClick={() => navigate({ name: 'home' })}
+            className="mb-5 flex items-center gap-2 text-sm font-semibold text-white/80 transition hover:text-white"
           >
-            {msg('Login')}
+            <ArrowLeft size={18} />
+            Back to Home
           </button>
+
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15 text-white">
+              <Search size={25} />
+            </div>
+
+            <div>
+              <h1 className="text-2xl font-bold text-white sm:text-3xl">
+                Search News
+              </h1>
+
+              <p className="mt-1 text-sm text-blue-100">
+                Find the latest news from MSR NEWS
+              </p>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Search Results */}
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
+
+        {/* Search Query */}
+        <div className="mb-7 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+
+          <div className="flex items-center justify-between gap-3">
+
+            <div className="flex min-w-0 items-center gap-3">
+              <Search
+                size={20}
+                className="shrink-0 text-[#003478]"
+              />
+
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Your search
+                </p>
+
+                <p className="truncate text-lg font-bold text-[#00132F]">
+                  {query || 'No search entered'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => navigate({ name: 'home' })}
+              className="flex shrink-0 items-center gap-1 rounded-lg bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-600 transition hover:bg-red-50 hover:text-red-600"
+              title="Clear search and return home"
+            >
+              <X size={16} />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+
+          </div>
+
         </div>
 
-      </form>
-    </AuthShell>
+        {/* Results Heading */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+
+          <div>
+            <h2 className="text-xl font-bold text-[#00132F]">
+              Search Results
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              {query
+                ? `${searchResults.length} news article${searchResults.length === 1 ? '' : 's'} found`
+                : 'Enter a keyword to search news'}
+            </p>
+          </div>
+
+          {query && (
+            <div className="rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-[#003478]">
+              {searchResults.length} Results
+            </div>
+          )}
+
+        </div>
+
+        {/* Results */}
+        {!query ? (
+
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-14 text-center">
+
+            <Search
+              size={45}
+              className="mx-auto mb-4 text-gray-300"
+            />
+
+            <h3 className="text-lg font-bold text-[#00132F]">
+              Search for News
+            </h3>
+
+            <p className="mt-2 text-sm text-gray-500">
+              Use the search icon in the header to find news articles.
+            </p>
+
+            <button
+              onClick={() => navigate({ name: 'home' })}
+              className="mt-5 rounded-lg bg-[#003478] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00132F]"
+            >
+              Go to Home
+            </button>
+
+          </div>
+
+        ) : searchResults.length === 0 ? (
+
+          <div className="rounded-2xl border border-gray-200 bg-white px-5 py-14 text-center">
+
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
+              <Newspaper
+                size={32}
+                className="text-gray-400"
+              />
+            </div>
+
+            <h3 className="text-xl font-bold text-[#00132F]">
+              No Results Found
+            </h3>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-500">
+              We couldn't find any news articles matching
+              {' '}<strong>"{query}"</strong>.
+              Try another keyword or search for a category or district.
+            </p>
+
+            <button
+              onClick={() => navigate({ name: 'home' })}
+              className="mt-6 rounded-lg bg-[#003478] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00132F]"
+            >
+              Back to Home
+            </button>
+
+          </div>
+
+        ) : (
+
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+
+            {searchResults.map((article) => (
+              <div key={article.id} className="min-w-0">
+                <ArticleCard article={article} />
+              </div>
+            ))}
+
+          </div>
+
+        )}
+
+      </section>
+
+    </div>
   );
 }
-
-export default UserRegisterPage;

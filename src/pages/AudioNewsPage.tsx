@@ -1,17 +1,20 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  Headphones,
   Play,
   Pause,
   Square,
   Clock,
   Languages,
   Volume2,
+  AudioLines,
 } from 'lucide-react';
 
-// Audio news item type
+// --------------------------------------------------
+// AUDIO NEWS TYPE
+// --------------------------------------------------
+
 interface AudioItem {
   id: number;
   category: string;
@@ -26,7 +29,10 @@ interface AudioItem {
 
 type Language = 'te' | 'en';
 
-// Audio news data
+// --------------------------------------------------
+// AUDIO NEWS DATA
+// --------------------------------------------------
+
 const audioItems: AudioItem[] = [
   {
     id: 1,
@@ -95,9 +101,13 @@ const audioItems: AudioItem[] = [
   },
 ];
 
-// Category filters
-const filters: string[] = [
+// --------------------------------------------------
+// CATEGORY FILTERS
+// --------------------------------------------------
+
+const filters = [
   'All',
+  'Top Stories',
   'Headlines',
   'Politics',
   'Sports',
@@ -105,53 +115,89 @@ const filters: string[] = [
   'Entertainment',
 ];
 
-// Category color styles
+// --------------------------------------------------
+// CATEGORY COLORS
+// --------------------------------------------------
+
 const getCategoryColor = (category: string): string => {
   const colors: Record<string, string> = {
-    headlines: 'bg-yellow-100 text-yellow-800',
-    politics: 'bg-red-100 text-red-700',
-    sports: 'bg-orange-100 text-orange-700',
-    business: 'bg-gray-200 text-gray-700',
-    entertainment: 'bg-purple-100 text-purple-700',
-    cinema: 'bg-purple-100 text-purple-700',
-    technology: 'bg-blue-100 text-blue-700',
-    agriculture: 'bg-green-100 text-green-700',
-    finance: 'bg-indigo-100 text-indigo-700',
-    education: 'bg-teal-100 text-teal-700',
-    health: 'bg-pink-100 text-pink-700',
-    'local news': 'bg-cyan-100 text-cyan-700',
-    'district news': 'bg-emerald-100 text-emerald-700',
+    headlines: 'bg-red-50 text-red-700',
+    politics: 'bg-blue-50 text-blue-700',
+    sports: 'bg-orange-50 text-orange-700',
+    business: 'bg-indigo-50 text-indigo-700',
+    entertainment: 'bg-purple-50 text-purple-700',
   };
 
-  return (
-    colors[category.toLowerCase()] ??
-    'bg-gray-100 text-gray-700'
-  );
+  return colors[category.toLowerCase()] ?? 'bg-gray-100 text-gray-700';
 };
+
+// --------------------------------------------------
+// WAVEFORM DECORATION
+// --------------------------------------------------
+
+function Waveform({
+  light = false,
+  compact = false,
+}: {
+  light?: boolean;
+  compact?: boolean;
+}) {
+  const bars = [
+    12, 22, 34, 18, 42, 28, 50, 36, 58, 25,
+    44, 62, 32, 48, 68, 38, 54, 28, 45, 60,
+    34, 48, 24, 40, 56, 30, 46, 20, 36, 52,
+  ];
+
+  return (
+    <div
+      className={`flex items-center justify-center gap-[3px] ${
+        compact ? 'h-8' : 'h-16'
+      }`}
+    >
+      {bars.map((height, index) => (
+        <span
+          key={index}
+          className={`rounded-full ${
+            light ? 'bg-white/80' : 'bg-red-500/80'
+          }`}
+          style={{
+            height: `${compact ? height * 0.45 : height}px`,
+            width: compact ? '2px' : '3px',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// --------------------------------------------------
+// AUDIO NEWS PAGE
+// --------------------------------------------------
 
 export function AudioNewsPage() {
   const [language, setLanguage] = useState<Language>('te');
+  const [activeFilter, setActiveFilter] = useState('All');
 
-  const [activeFilter, setActiveFilter] = useState<string>('All');
+  const [currentItem, setCurrentItem] = useState<AudioItem | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
 
-  const [currentItem, setCurrentItem] =
-    useState<AudioItem | null>(null);
-
-  const [playing, setPlaying] = useState<boolean>(false);
-  const [paused, setPaused] = useState<boolean>(false);
-  const [progress, setProgress] = useState<number>(0);
-
-  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(
-    null
-  );
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   // Filter audio items
-  const filteredItems =
-    activeFilter === 'All'
-      ? audioItems
-      : audioItems.filter(
-          (item) => item.category === activeFilter
-        );
+  const filteredItems = useMemo(() => {
+    if (activeFilter === 'All' || activeFilter === 'Top Stories') {
+      return audioItems;
+    }
+
+    return audioItems.filter(
+      (item) => item.category === activeFilter
+    );
+  }, [activeFilter]);
+
+  // Featured audio
+  const featuredItem = currentItem ?? filteredItems[0] ?? audioItems[0];
 
   // Stop audio
   const stopAudio = () => {
@@ -160,7 +206,6 @@ export function AudioNewsPage() {
     }
 
     utteranceRef.current = null;
-
     setPlaying(false);
     setPaused(false);
     setProgress(0);
@@ -169,9 +214,7 @@ export function AudioNewsPage() {
   // Play audio using browser text-to-speech
   const playAudio = (item: AudioItem) => {
     if (!('speechSynthesis' in window)) {
-      alert(
-        'Audio playback is not supported in this browser.'
-      );
+      alert('Audio playback is not supported in this browser.');
       return;
     }
 
@@ -220,7 +263,7 @@ export function AudioNewsPage() {
     window.speechSynthesis.speak(utterance);
   };
 
-  // Pause and resume audio
+  // Pause / resume
   const togglePause = () => {
     if (!('speechSynthesis' in window)) return;
 
@@ -230,10 +273,12 @@ export function AudioNewsPage() {
     } else if (paused) {
       window.speechSynthesis.resume();
       setPaused(false);
+    } else {
+      playAudio(featuredItem);
     }
   };
 
-  // Stop audio when component unmounts
+  // Cleanup
   useEffect(() => {
     return () => {
       if ('speechSynthesis' in window) {
@@ -242,304 +287,315 @@ export function AudioNewsPage() {
     };
   }, []);
 
-  // Stop current audio when language changes
+  // Stop audio when language changes
   useEffect(() => {
-    stopAudio();
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    utteranceRef.current = null;
+    setPlaying(false);
+    setPaused(false);
+    setProgress(0);
   }, [language]);
 
-  // Get title based on selected language
-  const title = (item: AudioItem): string =>
+  // Display language
+  const title = (item: AudioItem) =>
     language === 'te' ? item.teluguTitle : item.title;
 
-  // Get description based on selected language
-  const description = (item: AudioItem): string =>
-    language === 'te'
-      ? item.teluguDescription
-      : item.description;
+  const description = (item: AudioItem) =>
+    language === 'te' ? item.teluguDescription : item.description;
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-[#f4f6fa]">
+      {/* AUDIO NEWS HEADER */}
+      <section className="bg-[#EAF2FF] border-b border-[#d7e5fa]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-full bg-gradient-to-br from-[#ed1c2e] to-[#b90018] text-white flex items-center justify-center shadow-md">
+                <AudioLines size={27} strokeWidth={2.5} />
+              </div>
 
-      {/* PAGE HEADER */}
-      <section className="bg-[#003478] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+              <div>
+                <h1 className="text-3xl sm:text-4xl font-black text-[#00132F] tracking-tight">
+                  Audio News
+                </h1>
 
-          <div className="flex items-center gap-4">
-            <div className="bg-red-600 p-3 rounded-xl">
-              <Headphones size={32} />
+                <p className="text-sm sm:text-base text-gray-600 mt-1">
+                  Listen to the latest news, anytime, anywhere
+                </p>
+              </div>
             </div>
 
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-black">
-                Audio News
-              </h1>
+            <div className="flex items-center justify-between sm:justify-end gap-4">
+              <div className="hidden md:flex items-center gap-2 bg-white/80 rounded-full px-4 py-2">
+                <span className="text-sm font-semibold text-gray-700">
+                  News on the Go
+                </span>
+              </div>
 
-              <p className="text-blue-100 mt-1">
-                Listen to the latest news in your language
-              </p>
+              <div className="hidden sm:block">
+                <Waveform />
+              </div>
+
+              {/* LANGUAGE SELECTION */}
+              <div className="flex items-center gap-2 bg-white rounded-full px-3 py-2 border border-blue-100 shadow-sm">
+                <Languages size={17} className="text-[#003478]" />
+
+                <select
+                  value={language}
+                  onChange={(e) =>
+                    setLanguage(e.target.value as Language)
+                  }
+                  className="bg-transparent text-sm font-semibold text-[#00132F] outline-none cursor-pointer"
+                  aria-label="Select audio language"
+                >
+                  <option value="te">తెలుగు</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
             </div>
-          </div>
-
-          {/* LANGUAGE SELECTION */}
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-
-            <span className="flex items-center gap-2 text-sm font-semibold">
-              <Languages size={18} />
-              Select Language:
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setLanguage('te')}
-              className={`px-5 py-2 rounded-lg font-semibold transition ${
-                language === 'te'
-                  ? 'bg-red-600 text-white'
-                  : 'bg-white text-[#003478] hover:bg-blue-100'
-              }`}
-            >
-              తెలుగు
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              className={`px-5 py-2 rounded-lg font-semibold transition ${
-                language === 'en'
-                  ? 'bg-red-600 text-white'
-                  : 'bg-white text-[#003478] hover:bg-blue-100'
-              }`}
-            >
-              English
-            </button>
-
           </div>
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-
-        {/* FEATURED PLAYER */}
-        <section className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden mb-9">
-
-          <div className="bg-[#003478] text-white px-5 py-4">
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <Volume2 size={22} />
-              Now Playing
-            </h2>
-          </div>
-
-          <div className="p-5 sm:p-7">
-
-            {currentItem ? (
-              <>
-                <span
-                  className={`inline-block text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full ${getCategoryColor(
-                    currentItem.category
-                  )}`}
-                >
-                  {currentItem.category}
-                </span>
-
-                <h3 className="text-xl sm:text-2xl font-bold text-[#003478] mt-2">
-                  {title(currentItem)}
-                </h3>
-
-                <p className="text-gray-600 mt-2">
-                  {description(currentItem)}
-                </p>
-
-                {/* PROGRESS BAR */}
-                <div className="mt-6">
-                  <div className="h-2 rounded-full bg-gray-200 overflow-hidden">
-                    <div
-                      className="h-full bg-red-600 transition-all"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
-
-                  <div className="flex justify-between text-xs text-gray-500 mt-2">
-                    <span>
-                      {playing
-                        ? 'Playing'
-                        : paused
-                        ? 'Paused'
-                        : 'Finished'}
-                    </span>
-
-                    <span>{Math.round(progress)}%</span>
-                  </div>
-                </div>
-
-                {/* PLAYER CONTROLS */}
-                <div className="flex items-center gap-3 mt-5">
-
-                  <button
-                    type="button"
-                    onClick={togglePause}
-                    disabled={!playing && !paused}
-                    className="w-12 h-12 flex items-center justify-center rounded-full bg-[#003478] text-white hover:bg-red-600 disabled:opacity-40"
-                    aria-label={paused ? 'Resume audio' : 'Pause audio'}
-                  >
-                    {paused ? (
-                      <Play size={22} />
-                    ) : (
-                      <Pause size={22} />
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => playAudio(currentItem)}
-                    className="w-12 h-12 flex items-center justify-center rounded-full bg-red-600 text-white hover:bg-red-700"
-                    aria-label="Replay audio"
-                  >
-                    <Play size={22} />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={stopAudio}
-                    className="w-12 h-12 flex items-center justify-center rounded-full border border-gray-300 text-[#003478] hover:bg-gray-100"
-                    aria-label="Stop audio"
-                  >
-                    <Square size={18} />
-                  </button>
-
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-7">
-                <Headphones
-                  size={44}
-                  className="mx-auto text-red-600"
-                />
-
-                <h3 className="text-xl font-bold text-[#003478] mt-3">
-                  Choose an audio news update
-                </h3>
-
-                <p className="text-gray-500 mt-2">
-                  Select a news item below and press Play to listen.
-                </p>
-              </div>
-            )}
-
-          </div>
-        </section>
-
+      {/* MAIN AUDIO CONTENT */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
         {/* CATEGORY FILTERS */}
-        <section className="mb-8">
-
-          <h2 className="text-2xl font-bold text-[#003478] mb-4">
-            Audio Categories
-          </h2>
-
-          <div className="flex gap-2 overflow-x-auto pb-2">
+        <section className="mb-5">
+          <div className="flex gap-2.5 overflow-x-auto pb-2">
             {filters.map((filter) => (
               <button
                 type="button"
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`shrink-0 px-5 py-2 rounded-full text-sm font-semibold transition ${
+                className={`shrink-0 px-5 py-2.5 rounded-full text-sm font-bold border transition-all ${
                   activeFilter === filter
-                    ? 'bg-red-600 text-white'
-                    : 'bg-white text-[#003478] border border-gray-300 hover:border-red-600'
+                    ? 'bg-[#d90012] text-white border-[#d90012] shadow-sm'
+                    : 'bg-white text-[#00132F] border-gray-200 hover:border-[#003478] hover:bg-blue-50'
                 }`}
               >
                 {filter}
               </button>
             ))}
           </div>
-
         </section>
 
-        {/* AUDIO LIST */}
-        <section>
+        {/* FEATURED AUDIO PLAYER */}
+        <section className="mb-8">
+          <div className="bg-gradient-to-r from-[#00132F] via-[#003478] to-[#001b50] rounded-xl p-4 sm:p-5 shadow-lg overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-5 lg:gap-6">
+              {/* FEATURED VISUAL - NO HEADPHONES OR PLAY BUTTON */}
+              <div className="relative min-h-[180px] sm:min-h-[200px] rounded-lg overflow-hidden bg-gradient-to-br from-[#174f9c] via-[#06306c] to-[#00132F] flex items-center justify-center">
+                <div className="absolute w-48 h-48 rounded-full border border-white/10" />
+                <div className="absolute w-36 h-36 rounded-full border border-white/10" />
+                <div className="absolute w-24 h-24 rounded-full border border-white/10" />
 
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-2xl font-bold text-[#003478]">
+                <div className="relative z-10 w-full px-4">
+                  <Waveform light />
+                  <p className="text-center text-white/80 text-xs font-semibold tracking-[0.2em] mt-2">
+                    MSR AUDIO
+                  </p>
+                </div>
+              </div>
+
+              {/* FEATURED DETAILS */}
+              <div className="min-w-0 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <span className="inline-flex items-center gap-1.5 bg-[#d90012] text-white text-xs font-bold px-3 py-1.5 rounded-md">
+                      <AudioLines size={14} />
+                      Top Audio
+                    </span>
+
+                    <span className="text-xs text-blue-100 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                      MSR Audio
+                    </span>
+                  </div>
+
+                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight">
+                    {title(featuredItem)}
+                  </h2>
+
+                  <p className="text-sm sm:text-base text-blue-100 mt-2 max-w-2xl">
+                    {description(featuredItem)}
+                  </p>
+                </div>
+
+                {/* DECORATIVE WAVEFORM */}
+                <div className="hidden sm:block mt-3">
+                  <Waveform light />
+                </div>
+
+                {/* PROGRESS */}
+                <div className="mt-4">
+                  <div className="h-2.5 rounded-full bg-white/25 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-red-500 transition-all duration-300"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-blue-100 mt-2">
+                    <span>
+                      {playing
+                        ? 'Playing'
+                        : paused
+                        ? 'Paused'
+                        : progress === 100
+                        ? 'Finished'
+                        : '00:00'}
+                    </span>
+
+                    <span>{Math.round(progress)}%</span>
+                  </div>
+                </div>
+
+                {/* PLAYER BUTTONS */}
+                <div className="flex items-center justify-between gap-3 mt-4">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={togglePause}
+                      className="w-11 h-11 rounded-full bg-[#d90012] text-white flex items-center justify-center hover:bg-red-700 transition shadow-md"
+                      aria-label={
+                        playing && !paused ? 'Pause audio' : 'Play audio'
+                      }
+                    >
+                      {playing && !paused ? (
+                        <Pause size={21} fill="white" />
+                      ) : (
+                        <Play size={21} fill="white" />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={stopAudio}
+                      className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition"
+                      aria-label="Stop audio"
+                    >
+                      <Square size={17} />
+                    </button>
+
+                    <span className="text-xs text-blue-100 hidden sm:inline">
+                      {language === 'te' ? 'తెలుగు ఆడియో' : 'English Audio'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-blue-100">
+                    <Volume2 size={19} />
+                    <span className="text-xs">
+                      {language === 'te' ? 'తెలుగు' : 'English'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* LATEST AUDIO NEWS */}
+        <section className="mb-8">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h2 className="text-xl sm:text-2xl font-black text-[#00132F] flex items-center gap-2">
+              <span className="w-8 h-8 rounded-full bg-[#d90012] text-white flex items-center justify-center">
+                <Play size={17} fill="white" />
+              </span>
               Latest Audio News
             </h2>
 
-            <span className="text-sm text-gray-500">
+            <span className="text-xs sm:text-sm text-gray-500 font-medium whitespace-nowrap">
               {filteredItems.length} updates
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+            {filteredItems.length > 0 ? (
+              filteredItems.map((item, index) => (
+                <article
+                  key={item.id}
+                  className={`flex items-center gap-3 sm:gap-5 p-3 sm:p-4 hover:bg-gray-50 transition-colors ${
+                    index !== filteredItems.length - 1
+                      ? 'border-b border-gray-100'
+                      : ''
+                  }`}
+                >
+                  {/* AUDIO THUMBNAIL */}
+                  <div className="w-[90px] h-[68px] sm:w-[125px] sm:h-[78px] shrink-0 rounded-lg bg-gradient-to-br from-[#003478] to-[#00132F] flex items-center justify-center relative overflow-hidden">
+                    <div className="absolute inset-0 opacity-30">
+                      <div className="absolute -right-5 -top-5 w-20 h-20 rounded-full border border-white/40" />
+                      <div className="absolute -left-5 -bottom-8 w-24 h-24 rounded-full border border-white/30" />
+                    </div>
 
-            {filteredItems.map((item) => (
-              <article
-                key={item.id}
-                className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 hover:shadow-md transition"
-              >
+                    <AudioLines
+                      size={32}
+                      className="relative z-10 text-white"
+                    />
 
-                <div className="flex items-start gap-4">
-
-                  <div className="w-14 h-14 shrink-0 rounded-xl bg-[#003478] text-white flex items-center justify-center">
-                    <Headphones size={27} />
+                    <span className="absolute bottom-1 right-2 text-[9px] text-white/80 font-bold">
+                      MSR
+                    </span>
                   </div>
 
+                  {/* NEWS DETAILS */}
                   <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span
+                        className={`text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded ${getCategoryColor(
+                          item.category
+                        )}`}
+                      >
+                        {item.category}
+                      </span>
+                    </div>
 
-                    <span
-                      className={`inline-block text-xs font-bold uppercase tracking-wide px-3 py-1 rounded-full ${getCategoryColor(
-                        item.category
-                      )}`}
-                    >
-                      {item.category}
-                    </span>
-
-                    <h3 className="text-lg font-bold text-[#003478] mt-2">
+                    <h3 className="text-sm sm:text-base font-bold text-[#00132F] leading-snug line-clamp-1">
                       {title(item)}
                     </h3>
 
-                    <p className="text-sm text-gray-600 mt-1">
+                    <p className="text-xs sm:text-sm text-gray-500 mt-1 line-clamp-1">
                       {description(item)}
                     </p>
 
-                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-3">
-                      <Clock size={14} />
+                    <div className="flex items-center gap-1.5 text-[11px] text-gray-500 mt-2">
+                      <Clock size={12} />
                       {item.duration}
                     </div>
-
                   </div>
-                </div>
 
-                {/* PLAY BUTTON */}
-                <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
-
-                  <span className="text-xs text-gray-500">
-                    {language === 'te'
-                      ? 'తెలుగు ఆడియో'
-                      : 'English audio'}
-                  </span>
-
+                  {/* PLAY BUTTON */}
                   <button
                     type="button"
                     onClick={() => playAudio(item)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold transition"
+                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border-2 border-gray-200 text-[#00132F] flex items-center justify-center hover:bg-[#d90012] hover:border-[#d90012] hover:text-white transition-all"
+                    aria-label={`Play ${title(item)}`}
                   >
-                    <Play size={17} />
-                    Play
+                    {currentItem?.id === item.id && playing && !paused ? (
+                      <Pause size={19} />
+                    ) : (
+                      <Play size={19} fill="currentColor" />
+                    )}
                   </button>
-
-                </div>
-
-              </article>
-            ))}
-
+                </article>
+              ))
+            ) : (
+              <div className="text-center py-12 text-gray-500">
+                No audio news available in this category.
+              </div>
+            )}
           </div>
         </section>
 
         {/* DEMO INFORMATION */}
-        <div className="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-[#003478]">
-          <strong>Demo note:</strong> Audio playback currently uses your
-          browser's text-to-speech voice. Actual recorded news audio can
-          be connected later through reporter MP3 uploads.
+        <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs sm:text-sm text-[#003478]">
+          <strong>Note:</strong> Audio playback currently uses your browser's
+          text-to-speech voice. Actual recorded news audio can be connected
+          later through reporter MP3 uploads.
         </div>
-
-      </div>
+      </main>
     </div>
   );
 }
