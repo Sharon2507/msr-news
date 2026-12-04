@@ -450,6 +450,7 @@ export function UserRegisterPage() {
             <Field label="Enter Email OTP" error={errors.emailOtp}>
               <div className="relative">
                 <input
+                  id="email-otp"
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
@@ -505,6 +506,7 @@ export function UserRegisterPage() {
             <Field label="Enter Mobile OTP" error={errors.mobileOtp}>
               <div className="relative">
                 <input
+                  id="mobile-otp"
                   type="text"
                   inputMode="numeric"
                   maxLength={6}
