@@ -17,7 +17,7 @@ import {
   SectionTitle,
 } from '../components/ui';
 
-import { getArticleText } from '../articleTranslations';
+import { getArticleText } from '../articleTranslation';
 
 export default function SearchPage() {
   const { route, navigate, lang } = useApp();

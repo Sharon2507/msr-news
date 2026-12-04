@@ -10,6 +10,7 @@ import {
 import type { Language } from './types';
 import * as store from './storage';
 import { tr } from './utils';
+import i18n from './i18n';
 
 // --------------------------------------------------
 // ADMIN MODULE TYPE
@@ -137,7 +138,6 @@ function parseHash(): Route {
     return { name: 'adminCategories' };
   }
 
-  // Admin module routes
   const adminModuleMatch = hash.match(
     /^\/admin\/module\/([^/?]+)/
   );
@@ -330,7 +330,7 @@ export function AppProvider({
   const [route, setRoute] = useState<Route>(parseHash);
 
   // GLOBAL LANGUAGE STATE
-  // Defaults to English on every page refresh.
+  // English is selected again after every refresh.
   const [lang, setLangState] = useState<Language>('en');
 
   const [location, setLocationState] = useState<string>(
@@ -348,6 +348,14 @@ export function AppProvider({
   );
 
   const [toast, setToast] = useState<string | null>(null);
+
+  // --------------------------------------------------
+  // INITIALIZE I18NEXT LANGUAGE
+  // --------------------------------------------------
+
+  useEffect(() => {
+    void i18n.changeLanguage('en');
+  }, []);
 
   // --------------------------------------------------
   // LISTEN TO BROWSER URL CHANGES
@@ -397,6 +405,7 @@ export function AppProvider({
     }
 
     setLangState(l);
+    void i18n.changeLanguage(l);
   }, []);
 
   // --------------------------------------------------

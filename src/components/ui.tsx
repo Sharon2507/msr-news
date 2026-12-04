@@ -11,7 +11,7 @@ import {
 
 import { useApp } from '../context';
 import { formatDate, timeAgo } from '../utils';
-import { getArticleText } from '../articleTranslations';
+import { getArticleText } from '../articleTranslation';
 
 // ============================================
 // CATEGORY COLORS
@@ -39,12 +39,15 @@ const getCategoryColor = (category) => {
 
 // ============================================
 // ARTICLE CARD
+// SUPPORTS ENGLISH, TELUGU AND HINDI
 // ============================================
 
 export function ArticleCard({ article, variant = 'default' }) {
   const { navigate, t, lang } = useApp();
 
+  // Get the article content in the selected language
   const articleText = getArticleText(article, lang);
+
   const categoryName = t(`nav.${article.category}`);
 
   // ==========================================
@@ -254,7 +257,8 @@ export function ArticleCard({ article, variant = 'default' }) {
 }
 
 // ============================================
-// COMPACT BREAKING NEWS BANNER - NO IMAGES
+// BREAKING NEWS BANNER
+// TRANSLATES HEADLINES
 // ============================================
 
 export function BreakingBanner({ articles }) {
@@ -296,7 +300,7 @@ export function BreakingBanner({ articles }) {
             <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
 
             <span className="text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap">
-              Live Updates
+              {t('common.liveUpdates') || 'Live Updates'}
             </span>
           </div>
         </div>
@@ -330,7 +334,6 @@ export function BreakingBanner({ articles }) {
 
 // ============================================
 // SECTION TITLE
-// REDUCED GAP BELOW ALL SECTION HEADINGS
 // ============================================
 
 export function SectionTitle({

@@ -257,6 +257,7 @@ export function ReporterDashboardPage() {
               onDelete={(id) => {
                 deleteSubmission(id);
                 refresh();
+                showToast('Published submission deleted');
               }}
               onPublish={refresh}
             />
@@ -272,6 +273,7 @@ export function ReporterDashboardPage() {
               onDelete={(id) => {
                 deleteSubmission(id);
                 refresh();
+                showToast('Submission deleted');
               }}
               onPublish={refresh}
             />
@@ -287,6 +289,7 @@ export function ReporterDashboardPage() {
               onDelete={(id) => {
                 deleteSubmission(id);
                 refresh();
+                showToast('Rejected submission deleted');
               }}
               onPublish={refresh}
             />
@@ -405,6 +408,7 @@ function Overview({
 
                 <div className="text-xs text-news-slate">
                   {s.category} · {formatDate(s.date)}
+
                   {s.isBreakingNews && (
                     <span className="ml-2 text-red-600 font-bold">
                       · Breaking News
@@ -465,7 +469,7 @@ function StatusBadge({ status, draft }) {
 }
 
 // --------------------------------------------------
-// CREATE NEWS FORM - MULTIPLE IMAGE UPLOAD
+// CREATE NEWS FORM - MULTI-LANGUAGE + MULTIPLE IMAGES
 // --------------------------------------------------
 
 function CreateNewsForm({ reporter, editing, onDone }) {
@@ -482,6 +486,21 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     headline: editing?.headline ?? '',
     summary: editing?.summary ?? '',
     content: editing?.content ?? '',
+
+    // Telugu and Hindi article translations
+    translations: {
+      te: {
+        headline: editing?.translations?.te?.headline ?? '',
+        summary: editing?.translations?.te?.summary ?? '',
+        content: editing?.translations?.te?.content ?? '',
+      },
+      hi: {
+        headline: editing?.translations?.hi?.headline ?? '',
+        summary: editing?.translations?.hi?.summary ?? '',
+        content: editing?.translations?.hi?.content ?? '',
+      },
+    },
+
     category: editing?.category ?? 'Politics',
     location: editing?.location ?? LOCATIONS[0],
     district: editing?.district ?? DISTRICTS[0],
@@ -490,10 +509,8 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     images: existingImages,
     videoName: editing?.videoName ?? '',
 
-    // Reporter name visibility
     mentionReporterName: editing?.mentionReporterName !== false,
 
-    // Breaking News selection
     isBreakingNews: editing?.isBreakingNews === true,
   });
 
@@ -504,6 +521,20 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     setForm((f) => ({
       ...f,
       [key]: value,
+    }));
+  };
+
+  // Update translated fields
+  const setTranslation = (language, field, value) => {
+    setForm((current) => ({
+      ...current,
+      translations: {
+        ...current.translations,
+        [language]: {
+          ...current.translations[language],
+          [field]: value,
+        },
+      },
     }));
   };
 
@@ -627,9 +658,25 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
     const sub = {
       id: editing?.id ?? genId('sub'),
+
       headline: form.headline.trim(),
       summary: form.summary.trim(),
       content: form.content.trim(),
+
+      // Save all article translations
+      translations: {
+        te: {
+          headline: form.translations.te.headline.trim(),
+          summary: form.translations.te.summary.trim(),
+          content: form.translations.te.content.trim(),
+        },
+        hi: {
+          headline: form.translations.hi.headline.trim(),
+          summary: form.translations.hi.summary.trim(),
+          content: form.translations.hi.content.trim(),
+        },
+      },
+
       category: form.category,
       location: form.location,
       district: form.district,
@@ -640,10 +687,8 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
       videoName: form.videoName,
 
-      // Reporter name visibility
       mentionReporterName: form.mentionReporterName,
 
-      // Breaking News selection
       isBreakingNews: form.isBreakingNews === true,
 
       reporterId: reporter.id,
@@ -659,7 +704,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     showToast(
       asDraft
         ? 'Draft saved'
-        : 'News submitted for review'
+        : 'News submitted for admin review'
     );
 
     onDone();
@@ -677,16 +722,16 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
       <div className="space-y-4">
 
-        {/* Headline */}
+        {/* ENGLISH HEADLINE */}
         <div>
           <label className="block text-sm font-semibold text-news-ink mb-1">
-            News Headline
+            English News Headline
           </label>
 
           <input
             value={form.headline}
             onChange={(e) => set('headline', e.target.value)}
-            placeholder="Enter the headline"
+            placeholder="Enter the English headline"
             className={inputCls}
           />
 
@@ -697,17 +742,17 @@ function CreateNewsForm({ reporter, editing, onDone }) {
           )}
         </div>
 
-        {/* Summary */}
+        {/* ENGLISH SUMMARY */}
         <div>
           <label className="block text-sm font-semibold text-news-ink mb-1">
-            Short Description
+            English Short Description
           </label>
 
           <textarea
             value={form.summary}
             onChange={(e) => set('summary', e.target.value)}
             rows={2}
-            placeholder="A one-line summary"
+            placeholder="Enter a short English description"
             className={inputCls}
           />
 
@@ -718,17 +763,17 @@ function CreateNewsForm({ reporter, editing, onDone }) {
           )}
         </div>
 
-        {/* Full Content */}
+        {/* ENGLISH CONTENT */}
         <div>
           <label className="block text-sm font-semibold text-news-ink mb-1">
-            Full News Content
+            English Full News Content
           </label>
 
           <textarea
             value={form.content}
             onChange={(e) => set('content', e.target.value)}
             rows={7}
-            placeholder="Write the full article. Separate paragraphs with blank lines."
+            placeholder="Write the full English article"
             className={inputCls}
           />
 
@@ -739,7 +784,140 @@ function CreateNewsForm({ reporter, editing, onDone }) {
           )}
         </div>
 
-        {/* Category, Location, District */}
+        {/* ARTICLE TRANSLATIONS */}
+        <div className="border-2 border-blue-200 rounded-lg p-4 bg-blue-50/40">
+
+          <div className="mb-4">
+            <h3 className="font-bold text-news-ink text-lg">
+              Article Translations
+            </h3>
+
+            <p className="text-xs text-news-slate mt-1">
+              Enter the Telugu and Hindi versions of your English article.
+              These fields are optional.
+            </p>
+          </div>
+
+          {/* TELUGU */}
+          <div className="bg-white border border-news-ash rounded-lg p-4 mb-4">
+
+            <h4 className="font-bold text-lg text-green-700 mb-3">
+              తెలుగు - Telugu
+            </h4>
+
+            <div className="space-y-3">
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Telugu Headline
+                </label>
+
+                <input
+                  value={form.translations.te.headline}
+                  onChange={(e) =>
+                    setTranslation('te', 'headline', e.target.value)
+                  }
+                  placeholder="తెలుగు వార్త శీర్షికను నమోదు చేయండి"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Telugu Short Description
+                </label>
+
+                <textarea
+                  value={form.translations.te.summary}
+                  onChange={(e) =>
+                    setTranslation('te', 'summary', e.target.value)
+                  }
+                  rows={2}
+                  placeholder="తెలుగులో సంక్షిప్త వివరణ రాయండి"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Telugu Full News Content
+                </label>
+
+                <textarea
+                  value={form.translations.te.content}
+                  onChange={(e) =>
+                    setTranslation('te', 'content', e.target.value)
+                  }
+                  rows={6}
+                  placeholder="పూర్తి వార్తను తెలుగులో రాయండి"
+                  className={inputCls}
+                />
+              </div>
+
+            </div>
+          </div>
+
+          {/* HINDI */}
+          <div className="bg-white border border-news-ash rounded-lg p-4">
+
+            <h4 className="font-bold text-lg text-orange-700 mb-3">
+              हिन्दी - Hindi
+            </h4>
+
+            <div className="space-y-3">
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Hindi Headline
+                </label>
+
+                <input
+                  value={form.translations.hi.headline}
+                  onChange={(e) =>
+                    setTranslation('hi', 'headline', e.target.value)
+                  }
+                  placeholder="हिंदी समाचार शीर्षक दर्ज करें"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Hindi Short Description
+                </label>
+
+                <textarea
+                  value={form.translations.hi.summary}
+                  onChange={(e) =>
+                    setTranslation('hi', 'summary', e.target.value)
+                  }
+                  rows={2}
+                  placeholder="हिंदी में संक्षिप्त विवरण लिखें"
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-news-ink mb-1">
+                  Hindi Full News Content
+                </label>
+
+                <textarea
+                  value={form.translations.hi.content}
+                  onChange={(e) =>
+                    setTranslation('hi', 'content', e.target.value)
+                  }
+                  rows={6}
+                  placeholder="पूरी खबर हिंदी में लिखें"
+                  className={inputCls}
+                />
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        {/* CATEGORY, LOCATION, DISTRICT */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
 
           <div>
@@ -797,10 +975,10 @@ function CreateNewsForm({ reporter, editing, onDone }) {
           </div>
         </div>
 
-        {/* Language */}
+        {/* LANGUAGE */}
         <div>
           <label className="block text-sm font-semibold text-news-ink mb-1">
-            Language
+            Original Article Language
           </label>
 
           <select
@@ -836,9 +1014,8 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
               <p className="text-xs text-news-slate mt-1">
                 Select this option if your article contains urgent and
-                important news. The headline will be eligible for the
-                homepage Breaking News Banner after admin approval
-                and publication.
+                important news. The headline will appear in the homepage
+                Breaking News Banner only after admin approval and publication.
               </p>
             </div>
           </label>
@@ -855,7 +1032,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
         {/* IMAGE AND VIDEO UPLOAD */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-          {/* Multiple Image Upload */}
+          {/* MULTIPLE IMAGE UPLOAD */}
           <div className="sm:col-span-2">
 
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
@@ -897,7 +1074,6 @@ function CreateNewsForm({ reporter, editing, onDone }) {
                 />
               </label>
 
-              {/* Selected Images Preview */}
               {form.images.length > 0 && (
                 <div className="mt-4 border-t border-news-ash pt-4">
 
@@ -946,7 +1122,6 @@ function CreateNewsForm({ reporter, editing, onDone }) {
                       </div>
                     ))}
 
-                    {/* Add More Images */}
                     <label className="min-h-[130px] border-2 border-dashed border-news-red/50 hover:border-news-red rounded-lg flex flex-col items-center justify-center cursor-pointer bg-news-red/5 hover:bg-news-red/10 transition-colors">
 
                       <div className="w-9 h-9 rounded-full bg-white text-news-red flex items-center justify-center mb-1">
@@ -984,7 +1159,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
             </div>
           </div>
 
-          {/* Video Upload */}
+          {/* VIDEO UPLOAD */}
           <div>
             <label className="block text-sm font-semibold text-news-ink mb-1">
               Upload News Video
@@ -1010,7 +1185,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
             </p>
           </div>
 
-          {/* REPORTER NAME VISIBILITY OPTION */}
+          {/* REPORTER NAME VISIBILITY */}
           <div>
             <label className="block text-sm font-semibold text-news-ink mb-1">
               Mention Your Name in News Article?
@@ -1024,7 +1199,6 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
               <div className="flex flex-wrap gap-4">
 
-                {/* YES OPTION */}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -1039,7 +1213,6 @@ function CreateNewsForm({ reporter, editing, onDone }) {
                   </span>
                 </label>
 
-                {/* NO OPTION */}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="radio"
@@ -1119,7 +1292,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 }
 
 // --------------------------------------------------
-// PREVIEW MODAL - ALL IMAGES
+// PREVIEW MODAL - ENGLISH, TELUGU, HINDI
 // --------------------------------------------------
 
 function PreviewModal({ form, reporterName, onClose }) {
@@ -1160,7 +1333,6 @@ function PreviewModal({ form, reporterName, onClose }) {
             {form.category}
           </div>
 
-          {/* Breaking News Preview Label */}
           {form.isBreakingNews && (
             <div className="mb-3">
               <span className="inline-flex items-center gap-1.5 bg-red-100 text-red-700 text-xs font-bold px-3 py-1.5 rounded">
@@ -1170,28 +1342,7 @@ function PreviewModal({ form, reporterName, onClose }) {
             </div>
           )}
 
-          <h1 className="font-headline text-2xl font-bold text-news-ink">
-            {form.headline || '(headline)'}
-          </h1>
-
-          {form.summary && (
-            <p className="text-news-slate mt-2">
-              {form.summary}
-            </p>
-          )}
-
-          {/* Reporter name appears only when Yes is selected */}
-          <div className="text-xs text-news-slate mt-2 border-y border-news-ash py-2">
-            {form.mentionReporterName && (
-              <span className="font-semibold">
-                Reported by: {reporterName} ·{' '}
-              </span>
-            )}
-
-            {formatDateTime(new Date().toISOString())}
-          </div>
-
-          {/* Image Gallery */}
+          {/* ARTICLE IMAGES */}
           {previewImages.length > 0 && (
             <div className="mt-4 space-y-3">
 
@@ -1216,8 +1367,85 @@ function PreviewModal({ form, reporterName, onClose }) {
             </div>
           )}
 
-          <div className="prose max-w-none text-news-ink whitespace-pre-wrap mt-4">
-            {form.content || '(no content)'}
+          {/* ENGLISH */}
+          <div className="mt-5 border rounded-lg p-4">
+            <h3 className="font-bold text-lg mb-3 text-blue-700">
+              English Article
+            </h3>
+
+            <h1 className="font-headline text-2xl font-bold text-news-ink">
+              {form.headline || '(headline)'}
+            </h1>
+
+            {form.summary && (
+              <p className="text-news-slate mt-2">
+                {form.summary}
+              </p>
+            )}
+
+            <div className="whitespace-pre-wrap mt-4 text-news-ink">
+              {form.content || '(no content)'}
+            </div>
+          </div>
+
+          {/* TELUGU */}
+          {(form.translations?.te?.headline ||
+            form.translations?.te?.summary ||
+            form.translations?.te?.content) && (
+            <div className="mt-5 border border-green-200 rounded-lg p-4">
+              <h3 className="font-bold text-lg text-green-700 mb-3">
+                తెలుగు - Telugu Article
+              </h3>
+
+              <h2 className="font-headline text-xl font-bold text-news-ink">
+                {form.translations.te.headline}
+              </h2>
+
+              {form.translations.te.summary && (
+                <p className="text-news-slate mt-2">
+                  {form.translations.te.summary}
+                </p>
+              )}
+
+              <div className="whitespace-pre-wrap mt-4 text-news-ink">
+                {form.translations.te.content}
+              </div>
+            </div>
+          )}
+
+          {/* HINDI */}
+          {(form.translations?.hi?.headline ||
+            form.translations?.hi?.summary ||
+            form.translations?.hi?.content) && (
+            <div className="mt-5 border border-orange-200 rounded-lg p-4">
+              <h3 className="font-bold text-lg text-orange-700 mb-3">
+                हिन्दी - Hindi Article
+              </h3>
+
+              <h2 className="font-headline text-xl font-bold text-news-ink">
+                {form.translations.hi.headline}
+              </h2>
+
+              {form.translations.hi.summary && (
+                <p className="text-news-slate mt-2">
+                  {form.translations.hi.summary}
+                </p>
+              )}
+
+              <div className="whitespace-pre-wrap mt-4 text-news-ink">
+                {form.translations.hi.content}
+              </div>
+            </div>
+          )}
+
+          <div className="text-xs text-news-slate mt-4 border-y border-news-ash py-2">
+            {form.mentionReporterName && (
+              <span className="font-semibold">
+                Reported by: {reporterName} ·{' '}
+              </span>
+            )}
+
+            {formatDateTime(new Date().toISOString())}
           </div>
 
         </div>
@@ -1236,8 +1464,6 @@ function SubmissionList({
   onDelete,
   onPublish,
 }) {
-  const { showToast } = useApp();
-
   if (subs.length === 0) {
     return (
       <div className="text-center py-12 text-news-slate border border-dashed border-news-ash rounded-lg">
@@ -1283,7 +1509,6 @@ function SubmissionList({
                     {s.category}
                   </span>
 
-                  {/* Breaking News Label */}
                   {s.isBreakingNews === true && (
                     <span className="bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded flex items-center gap-1">
                       <AlertCircle size={12} />
@@ -1311,6 +1536,18 @@ function SubmissionList({
                   }`}>
                     Reporter name: {s.mentionReporterName === false ? 'Hidden' : 'Visible'}
                   </span>
+
+                  {s.translations?.te?.headline && (
+                    <span className="text-green-700 font-semibold">
+                      Telugu available
+                    </span>
+                  )}
+
+                  {s.translations?.hi?.headline && (
+                    <span className="text-orange-700 font-semibold">
+                      Hindi available
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -1320,7 +1557,6 @@ function SubmissionList({
               />
             </div>
 
-            {/* Submission image thumbnails */}
             {images.length > 0 && (
               <div className="flex gap-2 mt-3 overflow-x-auto">
                 {images.slice(0, 5).map((image, index) => (
@@ -1359,41 +1595,23 @@ function SubmissionList({
               </button>
 
               {s.status === 'pending' && (
-                <>
-                  <button
-                    onClick={() => {
-                      publishSubmission(s);
-                      onPublish();
-                      showToast('Editorial review complete — article published');
-                    }}
-                    className="text-xs font-semibold text-green-700 hover:underline flex items-center gap-1 ml-auto"
-                  >
-                    <CheckCircle2 size={14} />
-                    Simulate Approve & Publish
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      s.status = 'rejected';
-                      s.isDraft = false;
-
-                      updateSubmission(s);
-                      onPublish();
-
-                      showToast('Article rejected (simulated)');
-                    }}
-                    className="text-xs font-semibold text-news-red hover:underline flex items-center gap-1"
-                  >
-                    <XCircle size={14} />
-                    Simulate Reject
-                  </button>
-                </>
+                <span className="text-xs text-amber-700 font-semibold flex items-center gap-1 ml-auto">
+                  <Clock size={14} />
+                  Waiting for Admin Approval
+                </span>
               )}
 
               {s.status === 'published' && (
                 <span className="text-xs text-green-700 font-semibold flex items-center gap-1 ml-auto">
                   <CheckCircle2 size={14} />
                   Live on public feed
+                </span>
+              )}
+
+              {s.status === 'rejected' && (
+                <span className="text-xs text-red-700 font-semibold flex items-center gap-1 ml-auto">
+                  <XCircle size={14} />
+                  Rejected by Admin
                 </span>
               )}
             </div>
@@ -1409,10 +1627,13 @@ function SubmissionList({
 // --------------------------------------------------
 
 function publishSubmission(s) {
-  s.status = 'published';
-  s.isDraft = false;
+  const publishedSubmission = {
+    ...s,
+    status: 'published',
+    isDraft: false,
+  };
 
-  updateSubmission(s);
+  updateSubmission(publishedSubmission);
 
   const allImages =
     s.images?.length > 0
@@ -1421,20 +1642,23 @@ function publishSubmission(s) {
         ? [s.image]
         : [];
 
-  // Old submissions without this setting default to showing the name.
   const mentionReporterName = s.mentionReporterName !== false;
 
   const article = {
     id: `pub-${s.id}`,
+
     headline: s.headline,
     summary: s.summary,
     content: s.content,
+
+    // Preserve all article translations
+    translations: s.translations,
+
     category: s.category,
 
-    // Breaking News selection
+    breaking: s.isBreakingNews === true,
     isBreakingNews: s.isBreakingNews === true,
 
-    // Hide reporter details when the reporter selected No.
     reporter: mentionReporterName ? s.reporterName : '',
     reporterName: mentionReporterName ? s.reporterName : '',
     showReporterName: mentionReporterName,
@@ -1444,14 +1668,11 @@ function publishSubmission(s) {
     location: s.location,
     district: s.district,
 
-    // Main image for existing article cards
     image:
       allImages[0] ||
       'https://images.pexels.com/photos/36376215/pexels-photo-36376215.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
 
-    // All images for article gallery
     images: allImages,
-
     status: 'published',
   };
 
@@ -1561,7 +1782,7 @@ function VerificationPanel() {
         />
 
         <p className="text-xs text-amber-800">
-          <strong>Demo:</strong> You can advance the verification status here for demonstration. No admin dashboard is involved.
+          <strong>Demo:</strong> You can advance the verification status here for demonstration. In production, only an authorized admin should approve reporter verification.
         </p>
       </div>
 

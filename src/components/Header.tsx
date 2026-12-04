@@ -719,7 +719,9 @@ export function Header() {
                 key={item.value}
                 type="button"
                 onClick={() => {
-                  setLang(item.value as typeof lang);
+                  const selectedLanguage = item.value as 'en' | 'te' | 'hi';
+
+                  setLang(selectedLanguage);
                   setShowLang(false);
                 }}
                 className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-sm border-0 ${
@@ -1335,23 +1337,33 @@ function LocationDropdown({
     }
 
     const controller = new AbortController();
+
     const timeoutId = window.setTimeout(async () => {
       try {
         setLoading(true);
+
         const response = await fetch(
           `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=en&format=json&countryCode=IN`,
           { signal: controller.signal }
         );
 
-        if (!response.ok) throw new Error('Location search failed');
+        if (!response.ok) {
+          throw new Error('Location search failed');
+        }
+
         const data = await response.json();
-        if (!controller.signal.aborted) setSuggestions(data.results || []);
+
+        if (!controller.signal.aborted) {
+          setSuggestions(data.results || []);
+        }
       } catch (error) {
         if (error instanceof Error && error.name !== 'AbortError') {
           setSuggestions([]);
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     }, 250);
 
@@ -1365,9 +1377,11 @@ function LocationDropdown({
     if (!showLoc) return;
 
     const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
+
     if (isMobileViewport !== mobile) return;
 
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+
     return () => window.cancelAnimationFrame(frame);
   }, [showLoc, mobile]);
 
@@ -1394,9 +1408,11 @@ function LocationDropdown({
         aria-expanded={showLoc}
       >
         <MapPin size={mobile ? 14 : 16} className="text-[#EF5350] shrink-0" />
+
         <span className={`text-xs font-medium truncate ${mobile ? 'max-w-[65px] text-[10px]' : 'max-w-[95px]'}`}>
           {location || district}
         </span>
+
         <ChevronDown size={10} />
       </button>
 
@@ -1406,8 +1422,10 @@ function LocationDropdown({
             <div className="text-[10px] uppercase tracking-wider text-news-slate font-semibold mb-2">
               Search Location
             </div>
+
             <div className="flex items-center gap-2 h-9 px-2.5 border border-gray-300 rounded-md focus-within:border-[#D90012] focus-within:ring-1 focus-within:ring-[#D90012]/20">
               <Search size={15} className="text-gray-500 shrink-0" />
+
               <input
                 ref={inputRef}
                 type="text"
@@ -1415,6 +1433,7 @@ function LocationDropdown({
                 onChange={(event) => setLocationQuery(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setShowLoc(false);
+
                   if (event.key === 'Enter' && suggestions[0]) {
                     event.preventDefault();
                     chooseLocation(suggestions[0]);
@@ -1425,6 +1444,7 @@ function LocationDropdown({
                 className="w-full min-w-0 h-full text-xs text-news-ink bg-transparent outline-none placeholder:text-gray-400"
                 aria-label="Search for a location"
               />
+
               {locationQuery && (
                 <button
                   type="button"
@@ -1439,6 +1459,7 @@ function LocationDropdown({
                 </button>
               )}
             </div>
+
             <p className="text-[10px] text-news-slate mt-1.5">
               Search for cities and towns in India
             </p>
@@ -1465,6 +1486,7 @@ function LocationDropdown({
                   <span className={`text-xs font-semibold ${location === item.name ? 'text-[#D90012]' : 'text-news-ink'}`}>
                     {item.name}
                   </span>
+
                   <span className="text-[10px] text-news-slate">
                     {[item.admin1, item.admin2, item.country].filter(Boolean).join(', ')}
                   </span>
@@ -1481,6 +1503,7 @@ function LocationDropdown({
             <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-news-slate font-semibold">
               Select District
             </div>
+
             <button
               type="button"
               onClick={() => {
@@ -1493,6 +1516,7 @@ function LocationDropdown({
             >
               {t('header.allDistricts')}
             </button>
+
             {DISTRICTS.map((item: string) => (
               <button
                 key={item}
@@ -1560,7 +1584,7 @@ function SearchPopup({
             type="text"
             value={searchQ}
             onChange={(event) => setSearchQ(event.target.value)}
-            placeholder="Search news..."
+            placeholder={t('common.search')}
             className="flex-1 min-w-0 h-full px-3 text-xs text-white bg-transparent outline-none placeholder:text-white/65"
           />
 

@@ -12,7 +12,7 @@ import {
 } from '../components/ui';
 
 import { formatDateTime } from '../utils';
-import { getArticleText } from '../articleTranslations';
+import { getArticleText } from '../articleTranslation';
 
 export function ArticleDetailPage({ id }: { id: string }) {
   const { t, navigate, lang } = useApp();
@@ -49,7 +49,7 @@ export function ArticleDetailPage({ id }: { id: string }) {
       .slice(0, 4);
   }, [publishedArticles, article]);
 
-  // More Reads - news from other categories
+  // More Reads
   const moreReads = useMemo(() => {
     if (!article) return [];
 
@@ -72,18 +72,19 @@ export function ArticleDetailPage({ id }: { id: string }) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
         <h1 className="font-headline text-2xl font-bold text-news-ink mb-2">
-          Article not found
+          {t('common.articleNotFound') || 'Article not found'}
         </h1>
 
         <p className="text-news-slate mb-6">
-          This article may have been removed or never existed.
+          {t('common.articleRemoved') ||
+            'This article may have been removed or never existed.'}
         </p>
 
         <button
           onClick={() => navigate({ name: 'home' })}
           className="bg-news-red hover:bg-news-redDark text-white px-5 py-2 rounded font-semibold"
         >
-          Back to Home
+          {t('common.backToHome') || 'Back to Home'}
         </button>
       </div>
     );
@@ -101,7 +102,7 @@ export function ArticleDetailPage({ id }: { id: string }) {
     <div className="max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-6 py-5">
 
       {/* Back Button */}
-      <BackButton label="Back" />
+      <BackButton label={t('common.back') || 'Back'} />
 
       {/* MAIN NEWS + RELATED NEWS */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 lg:gap-6 items-start">
@@ -144,7 +145,7 @@ export function ArticleDetailPage({ id }: { id: string }) {
             />
           ) : (
             <div className="w-full h-64 bg-slate-100 flex items-center justify-center text-slate-400">
-              No image available
+              {t('common.noImage') || 'No image available'}
             </div>
           )}
 
@@ -194,7 +195,6 @@ export function ArticleDetailPage({ id }: { id: string }) {
 
           {related.length > 0 ? (
             <div className="flex flex-col gap-3">
-
               {related.map((a) => (
                 <ArticleCard
                   key={a.id}
@@ -202,19 +202,17 @@ export function ArticleDetailPage({ id }: { id: string }) {
                   variant="compact"
                 />
               ))}
-
             </div>
           ) : (
             <div className="bg-white rounded-lg shadow-card p-5 text-sm text-news-slate">
-              No related news available.
+              {t('common.noRelatedNews') || 'No related news available.'}
             </div>
           )}
 
         </aside>
-
       </div>
 
-      {/* MORE READS - FULL WIDTH HORIZONTAL SCROLL */}
+      {/* MORE READS */}
       {moreReads.length > 0 && (
         <section className="mt-8 sm:mt-10">
 
@@ -222,7 +220,7 @@ export function ArticleDetailPage({ id }: { id: string }) {
           <div className="flex items-center gap-3 mb-5">
 
             <h2 className="font-headline text-xl sm:text-2xl font-bold text-news-ink whitespace-nowrap">
-              More Reads
+              {t('common.moreReads') || 'More Reads'}
             </h2>
 
             <div className="flex-1 h-0.5 bg-gradient-to-r from-news-red to-transparent" />
@@ -272,7 +270,6 @@ export function ArticleDetailPage({ id }: { id: string }) {
               msOverflowStyle: 'none',
             }}
           >
-
             {moreReads.map((a) => (
               <div
                 key={a.id}
@@ -284,7 +281,6 @@ export function ArticleDetailPage({ id }: { id: string }) {
                 />
               </div>
             ))}
-
           </div>
 
         </section>

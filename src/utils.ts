@@ -1,8 +1,4 @@
 
-// --------------------------------------------------
-// IMPORTS
-// --------------------------------------------------
-
 import type { Language } from './types';
 import { T } from './data';
 
@@ -260,7 +256,6 @@ const ALLOWED_EMAIL_DOMAINS = [
 export function isValidEmail(email: string): boolean {
   const normalizedEmail = email.trim().toLowerCase();
 
-  // Check basic email format
   const emailRegex =
     /^[a-zA-Z0-9][a-zA-Z0-9._%+-]*@[a-zA-Z0-9-]+\.[a-zA-Z]{2,}$/;
 
@@ -268,10 +263,8 @@ export function isValidEmail(email: string): boolean {
     return false;
   }
 
-  // Extract domain
   const domain = normalizedEmail.split('@')[1];
 
-  // Accept only approved email providers
   return ALLOWED_EMAIL_DOMAINS.includes(domain);
 }
 
