@@ -3,6 +3,7 @@ import {
   Youtube,
   Instagram,
   Facebook,
+  Apple,
 } from 'lucide-react';
 
 import { useApp } from '../context';
@@ -15,24 +16,27 @@ export function Footer() {
     'text-xs text-white/75 hover:text-[#f7d04e] transition text-left';
 
   const headingClass =
-    'font-bold text-xs mb-3 uppercase tracking-wider text-[#f7d04e]';
+    'font-bold text-xs mb-2 uppercase tracking-wider text-[#f7d04e]';
+
+  const downloadButtonClass =
+    'inline-flex items-center justify-center w-9 h-9 rounded-lg bg-white hover:bg-[#f7d04e] text-[#003478] transition hover:scale-110';
 
   return (
     <footer className="bg-[#003478] text-white mt-0">
       <div className="h-1 w-full bg-black" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4">
 
-        {/* FIVE HORIZONTAL FOOTER SECTIONS */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-6 items-start">
+        {/* FIVE FOOTER SECTIONS */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-4 items-start">
 
           {/* 1. LOGO + TRUSTED NEWS */}
           <div className="col-span-2 sm:col-span-1">
-            <div className="mb-2">
+            <div className="mb-1">
               <img
                 src="/images/msr-news-logo.png"
                 alt="MSR NEWS Logo"
-                className="w-32 h-auto object-contain"
+                className="w-28 h-auto object-contain"
               />
             </div>
 
@@ -46,7 +50,7 @@ export function Footer() {
           <div>
             <h4 className={headingClass}>Sections</h4>
 
-            <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+            <div className="grid grid-cols-2 gap-x-2 gap-y-1.5">
               {CATEGORIES.slice(0, 8).map((c) => (
                 <button
                   key={c}
@@ -65,7 +69,7 @@ export function Footer() {
           <div>
             <h4 className={headingClass}>More</h4>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <button
                 onClick={() => navigate({ name: 'calendar' })}
                 className={linkClass}
@@ -145,47 +149,63 @@ export function Footer() {
           <div>
             <h4 className={headingClass}>Download</h4>
 
-            <p className="text-[11px] text-white/70 mb-3">
+            <p className="text-[11px] text-white/70 mb-2">
               Get the MSR NEWS app.
             </p>
 
-            <a
-              href="#"
-              aria-label="Google Play Store"
-              title="Google Play Store"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-white hover:bg-[#f7d04e] transition hover:scale-110"
-            >
-              <svg
-                viewBox="0 0 512 512"
-                className="w-6 h-6"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
+            <div className="flex items-center gap-2">
+
+              {/* GOOGLE PLAY STORE */}
+              <a
+                href="#"
+                aria-label="Google Play Store"
+                title="Google Play Store"
+                className={downloadButtonClass}
               >
-                <path
-                  fill="#00D7FE"
-                  d="M48 32 L280 256 L48 480 Q32 472 32 448 L32 64 Q32 40 48 32Z"
-                />
-                <path
-                  fill="#00F076"
-                  d="M48 32 L330 190 L280 256Z"
-                />
-                <path
-                  fill="#FFCE00"
-                  d="M280 256 L330 190 L460 230 Q496 256 460 282 L330 322Z"
-                />
-                <path
-                  fill="#F53349"
-                  d="M280 256 L330 322 L48 480Z"
-                />
-              </svg>
-            </a>
+                <svg
+                  viewBox="0 0 512 512"
+                  className="w-6 h-6"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#00D7FE"
+                    d="M48 32 L280 256 L48 480 Q32 472 32 448 L32 64 Q32 40 48 32Z"
+                  />
+                  <path
+                    fill="#00F076"
+                    d="M48 32 L330 190 L280 256Z"
+                  />
+                  <path
+                    fill="#FFCE00"
+                    d="M280 256 L330 190 L460 230 Q496 256 460 282 L330 322Z"
+                  />
+                  <path
+                    fill="#F53349"
+                    d="M280 256 L330 322 L48 480Z"
+                  />
+                </svg>
+              </a>
+
+              {/* APPLE APP STORE / IOS */}
+              <a
+                href="#"
+                aria-label="Apple App Store"
+                title="Apple App Store (iOS)"
+                className={downloadButtonClass}
+              >
+                <Apple size={23} className="text-black" />
+              </a>
+
+            </div>
           </div>
         </div>
 
         {/* COPYRIGHT */}
-        <div className="border-t border-white/10 mt-5 pt-3 text-center text-[10px] text-white/50">
+        <div className="border-t border-white/10 mt-4 pt-2 text-center text-[10px] text-white/50">
           © {new Date().getFullYear()} MSR NEWS — Trusted News, Always.
         </div>
+
       </div>
     </footer>
   );

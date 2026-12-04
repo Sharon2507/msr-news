@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useRef } from 'react';
 import { useApp } from '../context';
 import { loadArticles } from '../storage';
@@ -335,26 +336,26 @@ export function HomePage() {
         }
 
         /* TIME-BASED WELCOME GREETING CARD */
-      .welcome-greeting-card {
-  height: 75px;
-  min-height: 75px;
-  width: 100%;
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  overflow: hidden;
-  border: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
+        .welcome-greeting-card {
+          height: 75px;
+          min-height: 75px;
+          width: 100%;
+          background-size: cover;
+          background-position: center center;
+          background-repeat: no-repeat;
+          overflow: hidden;
+          border: none;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+        }
 
-@media (max-width: 575px) {
-  .welcome-greeting-card {
-    height: 68px;
-    min-height: 68px;
-    background-size: cover;
-    background-position: center center;
-  }
-}  
+        @media (max-width: 575px) {
+          .welcome-greeting-card {
+            height: 68px;
+            min-height: 68px;
+            background-size: cover;
+            background-position: center center;
+          }
+        }
       `}</style>
 
       {/* BREAKING NEWS - FULL HOMEPAGE WIDTH */}
@@ -367,16 +368,22 @@ export function HomePage() {
         <WelcomeGreeting
           name={greetingName}
           role={greetingRole}
+          temperature={weather?.temperature ?? null}
+          weatherLocation={
+            weather?.location || String(location || 'Hyderabad')
+          }
+          weatherLoading={weatherLoading}
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4">
+      {/* REDUCED HOMEPAGE OUTER SPACING */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-1 pb-2">
 
         {/* MAIN TWO-COLUMN LAYOUT */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 items-start">
 
           {/* LEFT COLUMN */}
-          <div className="lg:col-span-2 min-w-0 flex flex-col gap-5">
+          <div className="lg:col-span-2 min-w-0 flex flex-col gap-3">
 
             {/* MAIN HEADLINES */}
             <section
@@ -463,7 +470,7 @@ export function HomePage() {
           </div>
 
           {/* RIGHT COLUMN */}
-          <aside className="min-w-0 flex flex-col gap-5">
+          <aside className="min-w-0 flex flex-col gap-3">
 
             {/* LATEST NEWS */}
             <section>
@@ -660,7 +667,7 @@ export function HomePage() {
         <section
           data-home-category="Entertainment"
           data-header-category="Entertainment"
-          className="mt-5 w-full"
+          className="mt-3 w-full"
         >
           <CategoryRow
             title="Entertainment & Cinema"
@@ -674,7 +681,7 @@ export function HomePage() {
         <section
           data-home-category="Technology"
           data-header-category="Technology"
-          className="mt-5 w-full"
+          className="mt-3 w-full"
         >
           <CategoryRow
             title="Technology"
@@ -696,19 +703,27 @@ export function HomePage() {
 function WelcomeGreeting({
   name,
   role,
+  temperature,
+  weatherLocation,
+  weatherLoading,
 }: {
   name: string;
   role: 'user' | 'reporter';
+  temperature: number | null;
+  weatherLocation: string;
+  weatherLoading: boolean;
 }) {
-  const [hour, setHour] = useState(new Date().getHours());
+  const [currentTime, setCurrentTime] = useState(() => new Date());
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setHour(new Date().getHours());
-    }, 60000);
+      setCurrentTime(new Date());
+    }, 1000);
 
     return () => window.clearInterval(timer);
   }, []);
+
+  const hour = currentTime.getHours();
 
   let greeting = 'Good Morning!';
   let image = '/images/morning-bg.jpeg';
@@ -729,9 +744,15 @@ function WelcomeGreeting({
       ? `Welcome to MSR News, ${displayName}! Keep sharing news that matters.`
       : `Welcome to MSR News, ${displayName}! Sharing news that keeps you informed.`;
 
+  const formattedTime = currentTime.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
   return (
     <div
-      className="welcome-greeting-card relative flex flex-col justify-center px-4 sm:px-8"
+      className="welcome-greeting-card relative flex flex-col justify-center px-3 sm:px-8"
       style={{
         backgroundImage: `
           linear-gradient(
@@ -747,15 +768,39 @@ function WelcomeGreeting({
         backgroundRepeat: 'no-repeat',
       }}
     >
-      {/* FIRST LINE */}
-      <h2 className="text-white text-base sm:text-xl font-bold leading-tight mb-1 drop-shadow-md">
-        {greeting} {displayName}!
-      </h2>
+      {/* TIME, TEMPERATURE AND LOCATION - TOP RIGHT */}
+      <div className="absolute top-2 right-2 sm:top-3 sm:right-6 flex items-center gap-2 sm:gap-3 text-white drop-shadow-md">
 
-      {/* SECOND LINE */}
-      <p className="text-white text-[11px] sm:text-sm font-medium leading-tight drop-shadow-sm">
-        {message}
-      </p>
+        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap">
+          {formattedTime}
+        </span>
+
+        <span className="h-4 w-px bg-white/60" />
+
+        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap">
+          {weatherLoading || temperature === null
+            ? '--°C'
+            : `${Math.round(temperature)}°C`}
+        </span>
+
+        <span className="h-4 w-px bg-white/60" />
+
+        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap max-w-[90px] sm:max-w-[130px] truncate">
+          {weatherLocation}
+        </span>
+
+      </div>
+
+      {/* GREETING CONTENT */}
+      <div className="relative z-10 min-w-0 pr-36 sm:pr-60">
+        <h2 className="text-white text-sm sm:text-xl font-bold leading-tight mb-1 drop-shadow-md truncate">
+          {greeting} {displayName}!
+        </h2>
+
+        <p className="text-white text-[10px] sm:text-sm font-medium leading-tight drop-shadow-sm line-clamp-1">
+          {message}
+        </p>
+      </div>
     </div>
   );
 }
@@ -1686,7 +1731,7 @@ function CategoryRow({
             category: categoryKey,
           })
         }
-        className="text-sm text-news-red hover:text-news-redDark font-semibold mt-4 inline-flex items-center gap-1"
+        className="text-sm text-news-red hover:text-news-redDark font-semibold mt-2 inline-flex items-center gap-1"
       >
         More {title} →
       </button>

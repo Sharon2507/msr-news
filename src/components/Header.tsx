@@ -1,3 +1,4 @@
+
 import { useState, useRef, useEffect } from 'react';
 import type { FormEvent, RefObject, Ref } from 'react';
 
@@ -80,7 +81,7 @@ type LocationDropdownProps = {
   setShowProfile: React.Dispatch<React.SetStateAction<boolean>>;
   setShowTopSearch: React.Dispatch<React.SetStateAction<boolean>>;
   t: (key: string) => string;
-  containerRef: React.RefObject<HTMLDivElement | null>;
+  containerRef: React.RefObject<HTMLDivElement>;
 };
 
 type LocationSuggestion = {
@@ -95,6 +96,76 @@ type LocationSuggestion = {
 
 type WeatherIconProps = {
   code: number;
+};
+
+// ============================================
+// CATEGORY TRANSLATIONS
+// ============================================
+
+const CATEGORY_TRANSLATIONS: Record<
+  string,
+  Record<'en' | 'te' | 'hi', string>
+> = {
+  Home: {
+    en: 'Home',
+    te: 'హోమ్',
+    hi: 'होम',
+  },
+  'Local News': {
+    en: 'Local News',
+    te: 'స్థానిక వార్తలు',
+    hi: 'स्थानीय समाचार',
+  },
+  'District News': {
+    en: 'District News',
+    te: 'జిల్లా వార్తలు',
+    hi: 'जिला समाचार',
+  },
+  'Audio News': {
+    en: 'Audio News',
+    te: 'ఆడియో వార్తలు',
+    hi: 'ऑडियो समाचार',
+  },
+  Politics: {
+    en: 'Politics',
+    te: 'రాజకీయాలు',
+    hi: 'राजनीति',
+  },
+  Sports: {
+    en: 'Sports',
+    te: 'క్రీడలు',
+    hi: 'खेल',
+  },
+  Business: {
+    en: 'Business',
+    te: 'వ్యాపారం',
+    hi: 'व्यापार',
+  },
+  Finance: {
+    en: 'Finance',
+    te: 'ఆర్థికం',
+    hi: 'वित्त',
+  },
+  Education: {
+    en: 'Education',
+    te: 'విద్య',
+    hi: 'शिक्षा',
+  },
+  Health: {
+    en: 'Health',
+    te: 'ఆరోగ్యం',
+    hi: 'स्वास्थ्य',
+  },
+  Entertainment: {
+    en: 'Entertainment',
+    te: 'వినోదం',
+    hi: 'मनोरंजन',
+  },
+  Technology: {
+    en: 'Technology',
+    te: 'సాంకేతికత',
+    hi: 'प्रौद्योगिकी',
+  },
 };
 
 // ============================================
@@ -118,6 +189,16 @@ export function Header() {
     setDistrict,
   } = useApp();
 
+  const currentLang: 'en' | 'te' | 'hi' =
+    lang === 'te' || lang === 'hi' ? lang : 'en';
+
+  const getCategoryLabel = (category: string): string => {
+    return (
+      CATEGORY_TRANSLATIONS[category]?.[currentLang] ||
+      category
+    );
+  };
+
   const [searchQ, setSearchQ] = useState<string>('');
   const [showTopSearch, setShowTopSearch] = useState<boolean>(false);
   const [showLang, setShowLang] = useState<boolean>(false);
@@ -139,8 +220,8 @@ export function Header() {
   const desktopLocRef = useRef<HTMLDivElement>(null);
   const mobileLocRef = useRef<HTMLDivElement>(null);
 
-  const desktopProfileRef = useRef<HTMLDivElement>(null);
   const mobileProfileRef = useRef<HTMLDivElement>(null);
+  const desktopProfileRef = useRef<HTMLDivElement>(null);
 
   const desktopSearchRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
@@ -593,63 +674,74 @@ export function Header() {
   // LANGUAGE DROPDOWN
   // ============================================
 
-  const LanguageDropdown = ({ mobile = false }: DropdownProps) => (
-    <div
-      className="position-relative relative shrink-0"
-      ref={mobile ? mobileLangRef : desktopLangRef}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          setShowLang((s) => !s);
-          setShowLoc(false);
-          setShowProfile(false);
-          setShowTopSearch(false);
-        }}
-        className="d-flex flex items-center gap-1.5 text-white hover:text-[#D90012] transition-colors border-0 bg-transparent"
-        aria-label="Select language"
-        aria-expanded={showLang}
+  const LanguageDropdown = ({ mobile = false }: DropdownProps) => {
+    const languageLabel =
+      currentLang === 'te'
+        ? 'తెలుగు'
+        : currentLang === 'hi'
+        ? 'हिन्दी'
+        : 'English';
+
+    return (
+      <div
+        className="position-relative relative shrink-0"
+        ref={mobile ? mobileLangRef : desktopLangRef}
       >
-        <Globe size={mobile ? 14 : 15} />
+        <button
+          type="button"
+          onClick={() => {
+            setShowLang((s) => !s);
+            setShowLoc(false);
+            setShowProfile(false);
+            setShowTopSearch(false);
+          }}
+          className="d-flex flex items-center gap-1.5 text-white hover:text-[#D90012] transition-colors border-0 bg-transparent"
+          aria-label="Select language"
+          aria-expanded={showLang}
+        >
+          <Globe size={mobile ? 14 : 15} />
 
-        <span className={`font-medium ${mobile ? 'text-[10px]' : 'text-xs'}`}>
-          {lang === 'te' ? 'తెలుగు' : 'English'}
-        </span>
+          <span className={`font-medium ${mobile ? 'text-[10px]' : 'text-xs'}`}>
+            {languageLabel}
+          </span>
 
-        <ChevronDown size={10} />
-      </button>
+          <ChevronDown size={10} />
+        </button>
 
-      {showLang && (
-        <div className="absolute left-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline py-1 w-36 z-[500]">
-          {[
-            { value: 'en', label: 'English' },
-            { value: 'te', label: 'తెలుగు' },
-          ].map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => {
-                setLang(item.value as typeof lang);
-                setShowLang(false);
-              }}
-              className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-sm border-0 ${
-                lang === item.value ? 'font-bold text-[#D90012]' : ''
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+        {showLang && (
+          <div className="absolute left-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline py-1 w-36 z-[500]">
+            {[
+              { value: 'en', label: 'English' },
+              { value: 'te', label: 'తెలుగు' },
+              { value: 'hi', label: 'हिन्दी' },
+            ].map((item) => (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => {
+                  setLang(item.value as typeof lang);
+                  setShowLang(false);
+                }}
+                className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-sm border-0 ${
+                  currentLang === item.value
+                    ? 'font-bold text-[#D90012]'
+                    : ''
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // ============================================
   // SIGN-IN AND PROFILE DROPDOWN
   // ============================================
 
   const ProfileDropdown = ({ mobile = false }: DropdownProps) => {
-    // Separate IDs for mobile and desktop dropdowns.
     const menuPrefix = mobile ? 'mobile' : 'desktop';
 
     return (
@@ -1095,15 +1187,15 @@ export function Header() {
                   {cat === 'Home' ? (
                     <>
                       <Home size={13} />
-                      <span>Home</span>
+                      <span>{getCategoryLabel(cat)}</span>
                     </>
                   ) : cat === 'Audio News' ? (
                     <>
                       <Headphones size={13} />
-                      <span>Audio News</span>
+                      <span>{getCategoryLabel(cat)}</span>
                     </>
                   ) : (
-                    t(`nav.${cat}`)
+                    getCategoryLabel(cat)
                   )}
                 </button>
               ))}
@@ -1181,15 +1273,15 @@ export function Header() {
                   {cat === 'Home' ? (
                     <>
                       <Home size={15} strokeWidth={2.5} />
-                      <span>Home</span>
+                      <span>{getCategoryLabel(cat)}</span>
                     </>
                   ) : cat === 'Audio News' ? (
                     <>
                       <Headphones size={15} />
-                      <span>Audio News</span>
+                      <span>{getCategoryLabel(cat)}</span>
                     </>
                   ) : (
-                    t(`nav.${cat}`)
+                    getCategoryLabel(cat)
                   )}
                 </button>
               ))}
@@ -1431,8 +1523,6 @@ function SearchPopup({
   mobile = false,
   searchQ,
   setSearchQ,
-  showTopSearch,
-  setShowTopSearch,
   submitSearch,
   searchRef,
   t,
