@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from 'react';
 import { useApp } from '../context';
 import { loadArticles } from '../storage';
@@ -27,6 +26,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 
+import 'bootstrap/dist/css/bootstrap.min.css';
+
 type WeatherData = {
   location: string;
   temperature: number;
@@ -52,7 +53,40 @@ type MetalPriceResponse = {
 };
 
 export function HomePage() {
-  const { district, navigate, location } = useApp();
+  const {
+    district,
+    navigate,
+    location,
+    session,
+    currentUser,
+    currentReporter,
+  } = useApp();
+
+  // ============================================
+  // LOGGED-IN USER / REPORTER GREETING
+  // ============================================
+
+  const account =
+    session?.type === 'reporter'
+      ? currentReporter
+      : session?.type === 'user'
+        ? currentUser
+        : null;
+
+  const accountDetails = account as {
+    fullName?: string;
+    name?: string;
+    reporterName?: string;
+  } | null;
+
+  const greetingName =
+    accountDetails?.fullName ||
+    accountDetails?.name ||
+    accountDetails?.reporterName ||
+    'there';
+
+  const greetingRole: 'user' | 'reporter' =
+    session?.type === 'reporter' ? 'reporter' : 'user';
 
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
@@ -68,7 +102,6 @@ export function HomePage() {
     )
   );
 
-  // Refresh articles periodically and when returning to the page.
   useEffect(() => {
     const refreshArticles = () => {
       const updatedArticles = loadArticles().filter(
@@ -90,21 +123,20 @@ export function HomePage() {
     };
   }, []);
 
-  
+  // ============================================
+  // BREAKING NEWS
+  // ============================================
 
- // ============================================
-// BREAKING NEWS
-// AUTOMATICALLY SHOW PUBLISHED BREAKING ARTICLES
-// ============================================
+  const breaking = articles.filter((article) => {
+    const news = article as NewsArticle & {
+      isBreakingNews?: boolean;
+    };
 
-const breaking = articles.filter((article) => {
-  const news = article as NewsArticle & {
-    isBreakingNews?: boolean;
-  };
-
-  return news.breaking === true ||
-    news.isBreakingNews === true;
-});
+    return (
+      news.breaking === true ||
+      news.isBreakingNews === true
+    );
+  });
 
   // ============================================
   // FEATURED ARTICLES
@@ -122,7 +154,7 @@ const breaking = articles.filter((article) => {
     featured.length > 0 ? featured : articles;
 
   // ============================================
-  // LATEST NEWS - NEWEST FIRST
+  // LATEST NEWS
   // ============================================
 
   const latest = [...articles].sort(
@@ -147,7 +179,6 @@ const breaking = articles.filter((article) => {
       article.category === 'Business'
   );
 
-  // EDUCATION AND HEALTH
   const eduHealth = [
     ...articles.filter(
       (article) => article.category === 'Education'
@@ -157,7 +188,6 @@ const breaking = articles.filter((article) => {
     ),
   ];
 
-  // ENTERTAINMENT AND CINEMA
   const entCinema = [
     ...articles.filter(
       (article) => article.category === 'Entertainment'
@@ -167,14 +197,12 @@ const breaking = articles.filter((article) => {
     ),
   ];
 
-  // TECHNOLOGY
   const tech = articles.filter(
     (article) => article.category === 'Technology'
   );
 
   // ============================================
   // LOCAL NEWS
-  // ONLY REPORTER ARTICLES UNDER LOCAL NEWS
   // ============================================
 
   const local = articles.filter(
@@ -183,7 +211,6 @@ const breaking = articles.filter((article) => {
       'local news'
   );
 
-  // FILTER BY SELECTED DISTRICT
   const localTop = local
     .filter((article) => {
       if (district === 'All Districts') {
@@ -306,20 +333,50 @@ const breaking = articles.filter((article) => {
           width: 0;
           height: 0;
         }
+
+        /* TIME-BASED WELCOME GREETING CARD */
+      .welcome-greeting-card {
+  height: 75px;
+  min-height: 75px;
+  width: 100%;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  overflow: hidden;
+  border: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+@media (max-width: 575px) {
+  .welcome-greeting-card {
+    height: 68px;
+    min-height: 68px;
+    background-size: cover;
+    background-position: center center;
+  }
+}  
       `}</style>
 
-      {/* BREAKING NEWS */}
-      <div className="pt-2">
+      {/* BREAKING NEWS - FULL HOMEPAGE WIDTH */}
+      <div className="w-full mt-0 pt-0">
         <BreakingBanner articles={breaking} />
       </div>
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6">
+      {/* PERSONALIZED FULL-WIDTH WELCOME GREETING */}
+      <div className="w-full px-0 pt-0 mt-0 mb-0 mx-0">
+        <WelcomeGreeting
+          name={greetingName}
+          role={greetingRole}
+        />
+      </div>
+
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4">
 
         {/* MAIN TWO-COLUMN LAYOUT */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
 
           {/* LEFT COLUMN */}
-          <div className="lg:col-span-2 min-w-0 flex flex-col gap-7">
+          <div className="lg:col-span-2 min-w-0 flex flex-col gap-5">
 
             {/* MAIN HEADLINES */}
             <section
@@ -406,7 +463,7 @@ const breaking = articles.filter((article) => {
           </div>
 
           {/* RIGHT COLUMN */}
-          <aside className="min-w-0 flex flex-col gap-7">
+          <aside className="min-w-0 flex flex-col gap-5">
 
             {/* LATEST NEWS */}
             <section>
@@ -445,11 +502,7 @@ const breaking = articles.filter((article) => {
               </div>
             </section>
 
-            {/* ================================== */}
             {/* LOCAL NEWS */}
-            {/* REPORTER-PUBLISHED LOCAL NEWS ONLY */}
-            {/* ================================== */}
-
             <section
               data-home-category="Local News"
               data-header-category="Local News"
@@ -458,7 +511,6 @@ const breaking = articles.filter((article) => {
 
               {localTop.length > 0 ? (
                 <div className="news-inner-scroll h-[520px] overflow-y-auto flex flex-col gap-3 pr-1">
-
                   {localTop.map((article) => (
                     <div
                       key={article.id}
@@ -470,7 +522,6 @@ const breaking = articles.filter((article) => {
                       />
                     </div>
                   ))}
-
                 </div>
               ) : (
                 <EmptyNews
@@ -609,7 +660,7 @@ const breaking = articles.filter((article) => {
         <section
           data-home-category="Entertainment"
           data-header-category="Entertainment"
-          className="mt-8 w-full"
+          className="mt-5 w-full"
         >
           <CategoryRow
             title="Entertainment & Cinema"
@@ -623,7 +674,7 @@ const breaking = articles.filter((article) => {
         <section
           data-home-category="Technology"
           data-header-category="Technology"
-          className="mt-8 w-full"
+          className="mt-5 w-full"
         >
           <CategoryRow
             title="Technology"
@@ -639,6 +690,77 @@ const breaking = articles.filter((article) => {
 }
 
 // ============================================
+// PERSONALIZED TIME-BASED WELCOME GREETING
+// ============================================
+
+function WelcomeGreeting({
+  name,
+  role,
+}: {
+  name: string;
+  role: 'user' | 'reporter';
+}) {
+  const [hour, setHour] = useState(new Date().getHours());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHour(new Date().getHours());
+    }, 60000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  let greeting = 'Good Morning!';
+  let image = '/images/morning-bg.jpeg';
+
+  if (hour >= 12 && hour < 17) {
+    greeting = 'Good Afternoon!';
+    image = '/images/afternoon-bg.jpeg';
+  } else if (hour >= 17 || hour < 5) {
+    greeting = 'Good Evening!';
+    image = '/images/evening-bg.jpeg';
+  }
+
+  const displayName =
+    name && name !== 'there' ? name : 'Reader';
+
+  const message =
+    role === 'reporter'
+      ? `Welcome to MSR News, ${displayName}! Keep sharing news that matters.`
+      : `Welcome to MSR News, ${displayName}! Sharing news that keeps you informed.`;
+
+  return (
+    <div
+      className="welcome-greeting-card relative flex flex-col justify-center px-4 sm:px-8"
+      style={{
+        backgroundImage: `
+          linear-gradient(
+            90deg,
+            rgba(0, 19, 47, 0.82) 0%,
+            rgba(0, 19, 47, 0.55) 55%,
+            rgba(0, 19, 47, 0.18) 100%
+          ),
+          url("${image}")
+        `,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      }}
+    >
+      {/* FIRST LINE */}
+      <h2 className="text-white text-base sm:text-xl font-bold leading-tight mb-1 drop-shadow-md">
+        {greeting} {displayName}!
+      </h2>
+
+      {/* SECOND LINE */}
+      <p className="text-white text-[11px] sm:text-sm font-medium leading-tight drop-shadow-sm">
+        {message}
+      </p>
+    </div>
+  );
+}
+
+// ============================================
 // SPORTS LIVE SCORECARD - CRICKET ONLY
 // ============================================
 
@@ -647,10 +769,8 @@ function SportsScoreCard() {
     'inprogress' | 'upcoming' | 'recent'
   >('inprogress');
 
-  // Illustrative teams, not live fixtures.
   const tabContent = {
     inprogress: {
-      label: 'IN PROGRESS',
       status: 'LIVE MATCHES',
       teams: [
         { flag: '🇮🇳', name: 'India' },
@@ -660,7 +780,6 @@ function SportsScoreCard() {
       note: 'Check Cricbuzz for current live matches and scores.',
     },
     upcoming: {
-      label: 'UPCOMING',
       status: 'UPCOMING MATCHES',
       teams: [
         { flag: '🏴', name: 'England' },
@@ -670,7 +789,6 @@ function SportsScoreCard() {
       note: 'Check Cricbuzz for confirmed fixtures, dates and timings.',
     },
     recent: {
-      label: 'RECENT',
       status: 'RECENT RESULTS',
       teams: [
         { flag: '🇳🇿', name: 'New Zealand' },
@@ -685,7 +803,6 @@ function SportsScoreCard() {
 
   return (
     <div className="bg-white rounded-xl border border-news-ash shadow-sm overflow-hidden">
-
       <div className="bg-gradient-to-r from-[#003478] to-[#00132F] text-white px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Trophy size={19} />
@@ -856,7 +973,6 @@ function MainHeadlineCarousel({
       onMouseLeave={() => setIsPaused(false)}
     >
       <div className="relative w-full h-[260px] sm:h-[340px] lg:h-[410px] rounded-2xl overflow-hidden bg-[#00132F] shadow-lg group">
-
         {activeArticle.image ? (
           <img
             key={activeArticle.id}
@@ -872,14 +988,25 @@ function MainHeadlineCarousel({
 
         <button
           type="button"
-          onClick={() =>
-            navigate({
-              name: 'article',
-              id: activeArticle.id,
-            })
-          }
+          onClick={() => {
+            const category = String(
+              activeArticle.category || ''
+            ).trim();
+
+            if (category) {
+              navigate({
+                name: 'category',
+                category,
+              });
+            } else {
+              navigate({
+                name: 'article',
+                id: activeArticle.id,
+              });
+            }
+          }}
           className="absolute inset-0 z-10 w-full h-full text-left flex flex-col justify-end p-5 sm:p-8 pb-12 sm:pb-14"
-          aria-label={`Read article: ${activeArticle.headline}`}
+          aria-label={`View ${activeArticle.category || 'news'} category`}
         >
           <div className="max-w-3xl">
             <span className="inline-block bg-news-red text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded mb-3">
@@ -1010,7 +1137,6 @@ function SlidingNewsCarousel({
 
   return (
     <div className="flex items-stretch gap-2 w-full min-w-0">
-
       <button
         type="button"
         onClick={() => moveOneCard('left')}
@@ -1182,7 +1308,6 @@ function AdvertisementCarousel() {
 
   return (
     <div className="w-full bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-
       <div className="bg-gray-100 text-gray-500 text-[10px] font-semibold tracking-widest text-center py-1">
         ADVERTISEMENT
       </div>
@@ -1337,7 +1462,6 @@ function GoldSilverRates() {
 
   return (
     <div className="bg-white rounded-xl border border-news-ash shadow-sm overflow-hidden">
-
       <div className="bg-gradient-to-r from-[#003478] to-[#00132F] text-white px-3 py-2">
         <div className="flex items-center justify-between">
           <div>
@@ -1355,7 +1479,6 @@ function GoldSilverRates() {
       </div>
 
       <div className="p-2">
-
         <div className="grid grid-cols-2 gap-2 mb-2">
           <button
             type="button"

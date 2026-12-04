@@ -159,8 +159,6 @@ export function ArticleCard({ article, variant = 'default' }) {
         onClick={() => navigate({ name: 'article', id: article.id })}
         className="group flex flex-col w-full h-[390px] bg-white rounded-lg overflow-hidden shadow-card hover:shadow-headline transition-all text-left"
       >
-        {/* FIXED IMAGE HEIGHT */}
-
         {article.image ? (
           <img
             src={article.image}
@@ -174,12 +172,7 @@ export function ArticleCard({ article, variant = 'default' }) {
           </div>
         )}
 
-        {/* CARD CONTENT */}
-
         <div className="flex flex-col flex-1 min-h-0 p-4">
-
-          {/* CATEGORY AND BREAKING LABEL */}
-
           <div className="flex items-center gap-2 flex-wrap min-h-[22px]">
             <span
               className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider ${getCategoryColor(article.category)}`}
@@ -194,19 +187,13 @@ export function ArticleCard({ article, variant = 'default' }) {
             )}
           </div>
 
-          {/* FIXED HEADLINE SPACE */}
-
           <h3 className="font-headline text-lg font-bold text-news-ink leading-snug group-hover:text-news-red transition-colors line-clamp-2 mt-2 min-h-[48px]">
             {articleText.headline}
           </h3>
 
-          {/* FIXED SUMMARY SPACE */}
-
           <p className="text-sm text-news-slate mt-1.5 line-clamp-2 min-h-[40px]">
             {articleText.summary}
           </p>
-
-          {/* REPORTER AND DATE ALWAYS AT BOTTOM */}
 
           <div className="flex items-center justify-between mt-auto pt-3 border-t border-news-ash text-[11px] text-news-slate">
             <span className="font-medium text-news-ink truncate pr-2">
@@ -280,7 +267,6 @@ export function BreakingBanner({ articles }) {
   return (
     <div className="w-full mt-2 mb-3">
       <div className="w-full h-[34px] flex items-stretch overflow-hidden bg-[#E5E7EB]">
-
         <div className="relative shrink-0 w-[150px] sm:w-[220px] h-full">
           <svg
             viewBox="0 0 220 58"
@@ -310,7 +296,7 @@ export function BreakingBanner({ articles }) {
             <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
 
             <span className="text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap">
-              {t('common.breaking')}
+              Live Updates
             </span>
           </div>
         </div>
@@ -337,7 +323,6 @@ export function BreakingBanner({ articles }) {
             })}
           </div>
         </div>
-
       </div>
     </div>
   );
@@ -345,6 +330,7 @@ export function BreakingBanner({ articles }) {
 
 // ============================================
 // SECTION TITLE
+// REDUCED GAP BELOW ALL SECTION HEADINGS
 // ============================================
 
 export function SectionTitle({
@@ -355,7 +341,7 @@ export function SectionTitle({
   accent?: any;
 }) {
   return (
-    <div className="flex items-center gap-3 mb-5">
+    <div className="flex items-center gap-3 mb-2">
       <h2 className="font-headline text-xl sm:text-2xl font-bold text-news-ink">
         {title}
       </h2>

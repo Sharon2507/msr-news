@@ -1,4 +1,3 @@
-
 import { useState, useRef, useEffect } from 'react';
 import type { FormEvent, RefObject, Ref } from 'react';
 
@@ -58,6 +57,7 @@ type SearchPopupProps = {
 };
 
 type MenuItemProps = {
+  id?: string;
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
@@ -80,7 +80,7 @@ type LocationDropdownProps = {
   setShowProfile: React.Dispatch<React.SetStateAction<boolean>>;
   setShowTopSearch: React.Dispatch<React.SetStateAction<boolean>>;
   t: (key: string) => string;
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
 };
 
 type LocationSuggestion = {
@@ -107,6 +107,7 @@ export function Header() {
     lang,
     setLang,
     navigate,
+    route,
     session,
     currentUser,
     currentReporter,
@@ -178,6 +179,7 @@ export function Header() {
       'Finance & Business': 'Finance',
       'Education & Health': 'Education',
       'Entertainment & Cinema': 'Entertainment',
+      Cinema: 'Entertainment',
       'District News': 'Local News',
     };
 
@@ -192,6 +194,13 @@ export function Header() {
     let ticking = false;
 
     const updateActiveCategory = () => {
+      if (
+        route?.name === 'category' ||
+        route?.name === 'audioNews'
+      ) {
+        return;
+      }
+
       if (ticking) return;
 
       ticking = true;
@@ -272,7 +281,7 @@ export function Header() {
       window.removeEventListener('resize', updateActiveCategory);
       window.clearTimeout(initialCheck);
     };
-  }, []);
+  }, [route?.name, 'category' in route ? route.category : '']);
 
   // ============================================
   // KEEP ACTIVE CATEGORY VISIBLE
@@ -527,19 +536,58 @@ export function Header() {
 
   const categories: string[] = [
     'Home',
-    ...CATEGORIES.filter(
-      (cat: string) =>
-        cat !== 'Home' &&
-        cat !== 'Audio News' &&
-        cat !== 'Live TV' &&
-        cat !== 'Latest News' &&
-        cat !== 'latestNews' &&
-        cat.toLowerCase() !== 'cinema' &&
-        cat.toLowerCase() !== 'local news' &&
-        cat.toLowerCase() !== 'headlines'
-    ),
+    'Local News',
+    'District News',
     'Audio News',
+
+    ...CATEGORIES.filter((cat: string) => {
+      const normalized = cat.trim().toLowerCase();
+
+      return (
+        normalized !== 'home' &&
+        normalized !== 'local news' &&
+        normalized !== 'district news' &&
+        normalized !== 'audio news' &&
+        normalized !== 'live tv' &&
+        normalized !== 'latest news' &&
+        normalized !== 'latestnews' &&
+        normalized !== 'cinema' &&
+        normalized !== 'headlines'
+      );
+    }),
   ];
+
+  // ============================================
+  // SYNC ACTIVE CATEGORY WITH CURRENT ROUTE
+  // ============================================
+
+  useEffect(() => {
+    if (route?.name === 'category') {
+      const routeCategory = String(
+        route.category || ''
+      ).trim();
+
+      const matchingCategory = categories.find(
+        (cat) =>
+          cat.toLowerCase() === routeCategory.toLowerCase()
+      );
+
+      setActiveCategory(
+        matchingCategory || getHeaderCategory(routeCategory)
+      );
+
+      return;
+    }
+
+    if (route?.name === 'audioNews') {
+      setActiveCategory('Audio News');
+      return;
+    }
+
+    if (route?.name === 'home') {
+      setActiveCategory('Home');
+    }
+  }, [route?.name, 'category' in route ? route.category : '']);
 
   // ============================================
   // LANGUAGE DROPDOWN
@@ -600,163 +648,175 @@ export function Header() {
   // SIGN-IN AND PROFILE DROPDOWN
   // ============================================
 
-  const ProfileDropdown = ({ mobile = false }: DropdownProps) => (
-    <div
-      className="position-relative relative shrink-0"
-      ref={mobile ? mobileProfileRef : desktopProfileRef}
-    >
-      <button
-        type="button"
-        onClick={() => {
-          setShowProfile((s) => !s);
-          setShowLoc(false);
-          setShowLang(false);
-          setShowTopSearch(false);
-        }}
-        className={
-          mobile
-            ? 'flex items-center justify-center w-8 h-8 text-white hover:text-[#D90012] border-0 bg-transparent'
-            : session?.type
-            ? 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2 py-1 rounded-full text-[11px] font-bold transition-colors border-0'
-            : 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2.5 py-1.5 rounded-full font-bold text-[10px] transition-colors whitespace-nowrap shadow-sm border-0'
-        }
-        aria-label="Sign in or profile"
-        aria-expanded={showProfile}
-        title="Sign in / Profile"
+  const ProfileDropdown = ({ mobile = false }: DropdownProps) => {
+    // Separate IDs for mobile and desktop dropdowns.
+    const menuPrefix = mobile ? 'mobile' : 'desktop';
+
+    return (
+      <div
+        className="position-relative relative shrink-0"
+        ref={mobile ? mobileProfileRef : desktopProfileRef}
       >
-        {session?.type ? (
-          <>
-            <div className="w-6 h-6 rounded-full bg-white text-[#00132F] flex items-center justify-center text-xs font-bold overflow-hidden">
-              {currentUser?.photo || currentReporter?.photo ? (
-                <img
-                  src={currentUser?.photo || currentReporter?.photo}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                currentUser?.fullName?.[0] ||
-                currentReporter?.fullName?.[0] ||
-                'U'
-              )}
-            </div>
-
-            {!mobile && (
-              <>
-                <span className="max-w-[75px] truncate">
-                  {currentUser?.fullName?.split(' ')[0] ||
-                    currentReporter?.fullName?.split(' ')[0]}
-                </span>
-                <ChevronDown size={11} />
-              </>
-            )}
-          </>
-        ) : mobile ? (
-          <UserRoundPlus size={21} />
-        ) : (
-          <>
-            <UserRoundPlus size={13} />
-            <span>SIGN IN</span>
-          </>
-        )}
-      </button>
-
-      {showProfile && (
-        <div className="absolute right-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline w-52 animate-fadeIn py-1 z-[500]">
+        <button
+          type="button"
+          onClick={() => {
+            setShowProfile((s) => !s);
+            setShowLoc(false);
+            setShowLang(false);
+            setShowTopSearch(false);
+          }}
+          className={
+            mobile
+              ? 'flex items-center justify-center w-8 h-8 text-white hover:text-[#D90012] border-0 bg-transparent'
+              : session?.type
+              ? 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2 py-1 rounded-full text-[11px] font-bold transition-colors border-0'
+              : 'd-flex items-center gap-1 bg-[#D90012] hover:bg-red-700 text-white px-2.5 py-1.5 rounded-full font-bold text-[10px] transition-colors whitespace-nowrap shadow-sm border-0'
+          }
+          aria-label="Sign in or profile"
+          aria-expanded={showProfile}
+          title="Sign in / Profile"
+        >
           {session?.type ? (
             <>
-              <div className="px-4 py-2 border-b border-news-ash">
-                <div className="text-sm font-semibold truncate">
-                  {currentUser?.fullName || currentReporter?.fullName}
-                </div>
-
-                <div className="text-[11px] text-news-slate truncate">
-                  {currentUser?.email || currentReporter?.email}
-                </div>
-
-                {session.type === 'reporter' && currentReporter && (
-                  <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#D90012]">
-                    {currentReporter.verificationStatus}
-                  </div>
+              <div className="w-6 h-6 rounded-full bg-white text-[#00132F] flex items-center justify-center text-xs font-bold overflow-hidden">
+                {currentUser?.photo || currentReporter?.photo ? (
+                  <img
+                    src={currentUser?.photo || currentReporter?.photo}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  currentUser?.fullName?.[0] ||
+                  currentReporter?.fullName?.[0] ||
+                  'U'
                 )}
               </div>
 
-              {session.type === 'user' && (
-                <MenuItem
-                  icon={<User size={14} />}
-                  label={t('common.profile')}
-                  onClick={() => {
-                    setShowProfile(false);
-                    navigate({ name: 'profile' });
-                  }}
-                />
+              {!mobile && (
+                <>
+                  <span className="max-w-[75px] truncate">
+                    {currentUser?.fullName?.split(' ')[0] ||
+                      currentReporter?.fullName?.split(' ')[0]}
+                  </span>
+                  <ChevronDown size={11} />
+                </>
               )}
-
-              {session.type === 'reporter' && (
-                <MenuItem
-                  icon={<Newspaper size={14} />}
-                  label={t('ReporterDashboard')}
-                  onClick={() => {
-                    setShowProfile(false);
-                    navigate({ name: 'reporterDashboard' });
-                  }}
-                />
-              )}
-
-              <MenuItem
-                icon={<LogOut size={14} />}
-                label={t('common.logout')}
-                onClick={() => {
-                  setShowProfile(false);
-                  logout();
-                }}
-                danger
-              />
             </>
+          ) : mobile ? (
+            <UserRoundPlus size={21} />
           ) : (
             <>
-              <MenuItem
-                icon={<User size={14} />}
-                label={t('UserLogin')}
-                onClick={() => {
-                  setShowProfile(false);
-                  navigate({ name: 'login' });
-                }}
-              />
-
-              <MenuItem
-                icon={<Newspaper size={14} />}
-                label={t('ReporterLogin')}
-                onClick={() => {
-                  setShowProfile(false);
-                  navigate({ name: 'reporterLogin' });
-                }}
-              />
-
-              <div className="border-t border-news-ash my-1" />
-
-              <MenuItem
-                icon={<User size={14} />}
-                label={t('UserRegister')}
-                onClick={() => {
-                  setShowProfile(false);
-                  navigate({ name: 'userRegister' });
-                }}
-              />
-
-              <MenuItem
-                icon={<Newspaper size={14} />}
-                label="Reporter Register"
-                onClick={() => {
-                  setShowProfile(false);
-                  navigate({ name: 'reporterRegister' });
-                }}
-              />
+              <UserRoundPlus size={13} />
+              <span>SIGN IN</span>
             </>
           )}
-        </div>
-      )}
-    </div>
-  );
+        </button>
+
+        {showProfile && (
+          <div className="absolute right-0 top-full mt-2 bg-white text-news-ink rounded-md shadow-headline w-52 animate-fadeIn py-1 z-[500]">
+            {session?.type ? (
+              <>
+                <div className="px-4 py-2 border-b border-news-ash">
+                  <div className="text-sm font-semibold truncate">
+                    {currentUser?.fullName || currentReporter?.fullName}
+                  </div>
+
+                  <div className="text-[11px] text-news-slate truncate">
+                    {currentUser?.email || currentReporter?.email}
+                  </div>
+
+                  {session.type === 'reporter' && currentReporter && (
+                    <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-[#D90012]">
+                      {currentReporter.verificationStatus}
+                    </div>
+                  )}
+                </div>
+
+                {session.type === 'user' && (
+                  <MenuItem
+                    id={`${menuPrefix}-user-profile-option`}
+                    icon={<User size={14} />}
+                    label={t('common.profile')}
+                    onClick={() => {
+                      setShowProfile(false);
+                      navigate({ name: 'profile' });
+                    }}
+                  />
+                )}
+
+                {session.type === 'reporter' && (
+                  <MenuItem
+                    id={`${menuPrefix}-reporter-dashboard-option`}
+                    icon={<Newspaper size={14} />}
+                    label={t('ReporterDashboard')}
+                    onClick={() => {
+                      setShowProfile(false);
+                      navigate({ name: 'reporterDashboard' });
+                    }}
+                  />
+                )}
+
+                <MenuItem
+                  id={`${menuPrefix}-logout-option`}
+                  icon={<LogOut size={14} />}
+                  label={t('common.logout')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    logout();
+                  }}
+                  danger
+                />
+              </>
+            ) : (
+              <>
+                <MenuItem
+                  id={`${menuPrefix}-user-login-option`}
+                  icon={<User size={14} />}
+                  label={t('UserLogin')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'login' });
+                  }}
+                />
+
+                <MenuItem
+                  id={`${menuPrefix}-reporter-login-option`}
+                  icon={<Newspaper size={14} />}
+                  label={t('ReporterLogin')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'reporterLogin' });
+                  }}
+                />
+
+                <div className="border-t border-news-ash my-1" />
+
+                <MenuItem
+                  id={`${menuPrefix}-user-register-option`}
+                  icon={<User size={14} />}
+                  label={t('UserRegister')}
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'userRegister' });
+                  }}
+                />
+
+                <MenuItem
+                  id={`${menuPrefix}-reporter-register-option`}
+                  icon={<Newspaper size={14} />}
+                  label="Reporter Register"
+                  onClick={() => {
+                    setShowProfile(false);
+                    navigate({ name: 'reporterRegister' });
+                  }}
+                />
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // ============================================
   // HEADER JSX
@@ -788,7 +848,6 @@ export function Header() {
 
             <LanguageDropdown mobile />
 
-            {/* NOTIFICATIONS ICON */}
             <button
               type="button"
               onClick={() => {
@@ -805,7 +864,6 @@ export function Header() {
               <Bell size={18} />
             </button>
 
-            {/* VISIBLE SEARCH BAR */}
             <div className="flex-1 min-w-[65px] max-w-[180px]">
               <SearchPopup
                 mobile
@@ -822,7 +880,6 @@ export function Header() {
               />
             </div>
 
-            {/* SIGN-IN ICON ONLY */}
             <ProfileDropdown mobile />
 
           </div>
@@ -835,7 +892,6 @@ export function Header() {
         <div className="container-fluid max-w-7xl mx-auto px-3 sm:px-5">
           <div className="d-flex flex items-center justify-content-between justify-between gap-4 min-h-[54px]">
 
-            {/* LEFT SIDE */}
             <div className="d-flex flex items-center gap-3 shrink-0">
               <LocationDropdown
                 location={location}
@@ -857,7 +913,6 @@ export function Header() {
 
               <div className="h-4 border-l border-white/20" />
 
-              {/* WEATHER */}
               <div className="flex items-center gap-1.5 text-white">
                 {weatherLoading ? (
                   <CloudSun
@@ -896,7 +951,6 @@ export function Header() {
 
               <div className="h-4 border-l border-white/20" />
 
-              {/* CALENDAR */}
               <button
                 type="button"
                 onClick={() => navigate({ name: 'calendar' })}
@@ -909,7 +963,6 @@ export function Header() {
 
               <div className="h-5 w-px bg-white/40" />
 
-              {/* NOTIFICATIONS */}
               <button
                 type="button"
                 onClick={() => navigate({ name: 'notifications' })}
@@ -921,7 +974,6 @@ export function Header() {
               </button>
             </div>
 
-            {/* RIGHT SIDE */}
             <div className="d-flex flex flex-1 items-center justify-end gap-3 min-w-0">
 
               <div className="flex-1 max-w-[520px] min-w-[180px]">
@@ -938,7 +990,6 @@ export function Header() {
 
               <div className="h-6 w-px bg-white/40 shrink-0" />
 
-              {/* SOCIAL MEDIA */}
               <div className="d-flex flex items-center gap-2 shrink-0">
                 <a
                   href="https://www.youtube.com/"
@@ -980,7 +1031,6 @@ export function Header() {
 
               <div className="h-6 w-px bg-white/40 shrink-0" />
 
-              {/* SIGN IN */}
               <div className="shrink-0">
                 <ProfileDropdown />
               </div>
@@ -994,24 +1044,21 @@ export function Header() {
       <div className="md:hidden bg-gradient-to-r from-[#00132F] via-[#003478] to-[#001B40] border-b-4 border-[#D90012]">
         <div className="flex items-center h-[66px] px-1 gap-1">
 
-                {/* MOBILE LOGO */}
-<button
-  type="button"
-  onClick={() => handleCategoryClick('Home')}
-  className="flex items-center justify-center shrink-0 w-[135px] h-full bg-transparent border-0 p-0"
-  aria-label="MSR NEWS Home"
->
-  <img
-    src="/images/msr-news-logo.png"
-    alt="MSR NEWS 24x7"
-    className="w-full h-full object-contain scale-125"
-  />
-</button>
+          <button
+            type="button"
+            onClick={() => handleCategoryClick('Home')}
+            className="flex items-center justify-center shrink-0 w-[135px] h-full bg-transparent border-0 p-0"
+            aria-label="MSR NEWS Home"
+          >
+            <img
+              src="/images/msr-news-logo.png"
+              alt="MSR NEWS 24x7"
+              className="w-full h-full object-contain scale-125"
+            />
+          </button>
 
-          {/* MOBILE CATEGORY NAVIGATION */}
           <nav className="flex-1 min-w-0 flex items-center h-full">
 
-            {/* LEFT ARROW */}
             <button
               type="button"
               onClick={() => scrollCategories('left', true)}
@@ -1021,7 +1068,6 @@ export function Header() {
               <ChevronLeft size={19} />
             </button>
 
-            {/* CATEGORY LIST */}
             <div
               ref={mobileCategoryScrollRef}
               className="flex-1 min-w-0 h-full flex items-center overflow-x-auto overflow-y-hidden no-scrollbar scroll-smooth"
@@ -1063,7 +1109,6 @@ export function Header() {
               ))}
             </div>
 
-            {/* RIGHT ARROW */}
             <button
               type="button"
               onClick={() => scrollCategories('right', true)}
@@ -1082,7 +1127,6 @@ export function Header() {
       <div className="hidden md:block h-[55px] bg-gradient-to-r from-[#00132F] via-[#003478] to-[#001B40] border-b-4 border-[#D90012]">
         <div className="container-fluid max-w-7xl mx-auto px-1 sm:px-2 flex items-center h-full gap-0">
 
-          {/* LOGO */}
           <button
             type="button"
             onClick={() => handleCategoryClick('Home')}
@@ -1098,7 +1142,6 @@ export function Header() {
 
           <nav className="flex-1 min-w-0 flex items-center h-full">
 
-            {/* LEFT ARROW */}
             <button
               type="button"
               onClick={() => scrollCategories('left')}
@@ -1108,7 +1151,6 @@ export function Header() {
               <ChevronLeft size={21} strokeWidth={2.5} />
             </button>
 
-            {/* CATEGORY LIST */}
             <div
               ref={categoryScrollRef}
               className="flex-1 min-w-0 h-full flex items-center overflow-x-auto overflow-y-hidden no-scrollbar scroll-smooth"
@@ -1153,7 +1195,6 @@ export function Header() {
               ))}
             </div>
 
-            {/* RIGHT ARROW */}
             <button
               type="button"
               onClick={() => scrollCategories('right')}
@@ -1171,8 +1212,6 @@ export function Header() {
 
 // ============================================
 // LOCATION DROPDOWN
-// Kept outside Header so typing only re-renders this component.
-// This prevents the search input from being remounted on each keystroke.
 // ============================================
 
 function LocationDropdown({
@@ -1233,17 +1272,16 @@ function LocationDropdown({
   useEffect(() => {
     if (!showLoc) return;
 
-    // Only the currently visible (mobile or desktop) dropdown should take focus.
     const isMobileViewport = window.matchMedia('(max-width: 767px)').matches;
     if (isMobileViewport !== mobile) return;
 
-    // Focus once when the dropdown opens; never refocus during typing.
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, [showLoc, mobile]);
 
   const chooseLocation = (item: LocationSuggestion) => {
     setLocation(item.name);
+    setDistrict('All Districts');
     setShowLoc(false);
     setLocationQuery('');
     setSuggestions([]);
@@ -1402,7 +1440,6 @@ function SearchPopup({
   return (
     <div className="relative w-full" ref={searchRef}>
       {mobile ? (
-        /* MOBILE: ALWAYS VISIBLE SEARCH INPUT */
         <form
           onSubmit={submitSearch}
           className="flex items-center w-full h-8 bg-white/5 border border-white/70 rounded-full overflow-hidden"
@@ -1425,7 +1462,6 @@ function SearchPopup({
           </button>
         </form>
       ) : (
-        /* DESKTOP SEARCH */
         <form
           onSubmit={submitSearch}
           className="flex items-center w-full h-8 bg-white/5 border border-white/75 rounded-full overflow-hidden backdrop-blur-sm shadow-[inset_0_1px_3px_rgba(255,255,255,0.25),0_0_8px_rgba(255,255,255,0.12)]"
@@ -1549,6 +1585,7 @@ function WeatherIcon({ code }: WeatherIconProps) {
 // ============================================
 
 function MenuItem({
+  id,
   icon,
   label,
   onClick,
@@ -1556,6 +1593,7 @@ function MenuItem({
 }: MenuItemProps) {
   return (
     <button
+      id={id}
       type="button"
       onClick={onClick}
       className={`flex items-center gap-2 px-4 py-2 text-sm w-full text-left hover:bg-news-ash transition-colors border-0 bg-transparent ${
