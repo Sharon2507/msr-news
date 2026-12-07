@@ -300,7 +300,7 @@ export function BreakingBanner({ articles }) {
             <span className="w-2 h-2 rounded-full bg-white animate-pulse shrink-0" />
 
             <span className="text-xs sm:text-sm font-black uppercase tracking-wider whitespace-nowrap">
-              {t('common.liveUpdates') || 'Live Updates'}
+              {t('live Updates') || 'Live Updates'}
             </span>
           </div>
         </div>

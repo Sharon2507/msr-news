@@ -261,7 +261,7 @@ export function Header() {
       'Education & Health': 'Education',
       'Entertainment & Cinema': 'Entertainment',
       Cinema: 'Entertainment',
-      'District News': 'Local News',
+      
     };
 
     return categoryMap[sectionCategory] || sectionCategory;
@@ -563,6 +563,15 @@ export function Header() {
       return;
     }
 
+    if (cat === 'District News') {
+      setActiveCategory('District News');
+      navigate({
+        name: 'category',
+        category: 'District News',
+      });
+      return;
+    }
+    
     const sectionCategory =
       cat === 'Business'
         ? 'Finance'
