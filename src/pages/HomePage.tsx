@@ -752,7 +752,7 @@ function WelcomeGreeting({
 
   return (
     <div
-      className="welcome-greeting-card relative flex flex-col justify-center px-3 sm:px-8"
+      className="welcome-greeting-card relative flex items-center justify-between px-3 sm:px-8"
       style={{
         backgroundImage: `
           linear-gradient(
@@ -768,31 +768,8 @@ function WelcomeGreeting({
         backgroundRepeat: 'no-repeat',
       }}
     >
-      {/* TIME, TEMPERATURE AND LOCATION - TOP RIGHT */}
-      <div className="absolute top-2 right-2 sm:top-3 sm:right-6 flex items-center gap-2 sm:gap-3 text-white drop-shadow-md">
-
-        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap">
-          {formattedTime}
-        </span>
-
-        <span className="h-4 w-px bg-white/60" />
-
-        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap">
-          {weatherLoading || temperature === null
-            ? '--°C'
-            : `${Math.round(temperature)}°C`}
-        </span>
-
-        <span className="h-4 w-px bg-white/60" />
-
-        <span className="text-[10px] sm:text-xs font-bold whitespace-nowrap max-w-[90px] sm:max-w-[130px] truncate">
-          {weatherLocation}
-        </span>
-
-      </div>
-
-      {/* GREETING CONTENT */}
-      <div className="relative z-10 min-w-0 pr-36 sm:pr-60">
+      {/* LEFT SIDE - GREETING */}
+      <div className="relative z-10 min-w-0 flex-1 pr-2">
         <h2 className="text-white text-sm sm:text-xl font-bold leading-tight mb-1 drop-shadow-md truncate">
           {greeting} {displayName}!
         </h2>
@@ -800,6 +777,28 @@ function WelcomeGreeting({
         <p className="text-white text-[10px] sm:text-sm font-medium leading-tight drop-shadow-sm line-clamp-1">
           {message}
         </p>
+      </div>
+
+      {/* RIGHT SIDE - VERTICAL VALUES ONLY */}
+      <div className="relative z-10 shrink-0 flex flex-col items-end justify-center gap-1 sm:gap-1.5 text-white drop-shadow-md">
+
+        {/* LOCATION */}
+        <span className="text-[10px] sm:text-sm font-bold whitespace-nowrap max-w-[115px] sm:max-w-[180px] truncate">
+          {weatherLocation}
+        </span>
+
+        {/* TIME */}
+        <span className="text-[10px] sm:text-sm font-bold whitespace-nowrap">
+          {formattedTime}
+        </span>
+
+        {/* TEMPERATURE */}
+        <span className="text-[10px] sm:text-sm font-bold whitespace-nowrap">
+          {weatherLoading || temperature === null
+            ? '--°C'
+            : `${Math.round(temperature)}°C`}
+        </span>
+
       </div>
     </div>
   );

@@ -78,7 +78,7 @@ export function UserRegisterPage() {
     const mobile = form.mobile.trim();
 
     if (!fullName) {
-      nextErrors.fullName = msg('Full name is required.');
+      nextErrors.full_Name = msg('Full name is required.');
     } else if (fullName.length < 3) {
       nextErrors.fullName = msg(
         'Name must contain at least 3 characters.'

@@ -112,7 +112,6 @@ export function timeAgo(
 
   const mins = Math.max(0, Math.floor(diff / 60000));
 
-  // TELUGU
   if (lang === 'te') {
     if (mins < 1) return 'ఇప్పుడే';
 
@@ -135,7 +134,6 @@ export function timeAgo(
     return formatDate(iso, lang);
   }
 
-  // HINDI
   if (lang === 'hi') {
     if (mins < 1) return 'अभी-अभी';
 
@@ -158,7 +156,6 @@ export function timeAgo(
     return formatDate(iso, lang);
   }
 
-  // ENGLISH
   if (mins < 1) return 'just now';
 
   if (mins < 60) {
@@ -285,3 +282,111 @@ export const LANG_LABELS: Record<Language, string> = {
   te: 'తెలుగు',
   hi: 'हिन्दी',
 };
+
+// --------------------------------------------------
+// CURRENT LOCATION DETECTION
+// AREA + CITY + STATE + COUNTRY
+// --------------------------------------------------
+
+export type UserLocation = {
+  latitude: number;
+  longitude: number;
+  area: string;
+  city: string;
+  state: string;
+  country: string;
+};
+
+type ReverseGeocodeItem = {
+  adminLevel?: number;
+  name?: string;
+};
+
+export async function getUserLocation(): Promise<UserLocation> {
+  if (!navigator.geolocation) {
+    throw new Error(
+      'Location is not supported by this browser.'
+    );
+  }
+
+  // STEP 1: Get GPS coordinates
+  const position = await new Promise<GeolocationPosition>(
+    (resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        reject,
+        {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 60000,
+        }
+      );
+    }
+  );
+
+  const { latitude, longitude } = position.coords;
+
+  // STEP 2: Reverse geocoding
+  const url =
+    `https://api.bigdatacloud.net/data/reverse-geocode-client` +
+    `?latitude=${latitude}` +
+    `&longitude=${longitude}` +
+    `&localityLanguage=en`;
+
+  let response: Response;
+
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(
+      'Unable to connect to the location service. Check your internet connection and try again.'
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      `Location service error (${response.status}). Please try again.`
+    );
+  }
+
+  const data = await response.json();
+
+  const administrative: ReverseGeocodeItem[] =
+    data.localityInfo?.administrative || [];
+
+  const informative: ReverseGeocodeItem[] =
+    data.localityInfo?.informative || [];
+
+  // STEP 3: Detect area / locality
+  const area =
+    data.locality ||
+    informative.find((item) => item.name)?.name ||
+    '';
+
+  // STEP 4: Detect city
+  const city =
+    data.city ||
+    administrative.find((item) => item.adminLevel === 6)?.name ||
+    data.locality ||
+    '';
+
+  // STEP 5: Detect state and country
+  const state = data.principalSubdivision || '';
+  const country = data.countryName || '';
+
+  if (!city && !area) {
+    throw new Error(
+      'Your location was detected, but the area and city could not be identified.'
+    );
+  }
+
+  // STEP 6: Return all location details
+  return {
+    latitude,
+    longitude,
+    area,
+    city,
+    state,
+    country,
+  };
+}

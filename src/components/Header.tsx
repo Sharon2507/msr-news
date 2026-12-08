@@ -1,6 +1,6 @@
 
 import { useState, useRef, useEffect } from 'react';
-import type { FormEvent, RefObject, Ref } from 'react';
+import type { FormEvent, Ref } from 'react';
 
 import {
   Newspaper,
@@ -32,6 +32,7 @@ import {
 
 import { useApp } from '../context';
 import { DISTRICTS, CATEGORIES } from '../types';
+import { getUserLocation } from '../utils';
 
 // ============================================
 // TYPES
@@ -41,6 +42,13 @@ type WeatherData = {
   temperature: number;
   code: number;
   place: string;
+};
+
+type DetectedLocation = {
+  area: string;
+  city: string;
+  state: string;
+  country: string;
 };
 
 type SearchPopupProps = {
@@ -81,7 +89,11 @@ type LocationDropdownProps = {
   setShowProfile: React.Dispatch<React.SetStateAction<boolean>>;
   setShowTopSearch: React.Dispatch<React.SetStateAction<boolean>>;
   t: (key: string) => string;
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: Ref<HTMLDivElement>;
+  detectedLocation: DetectedLocation | null;
+  setDetectedLocation: (
+    value: DetectedLocation | null
+  ) => void;
 };
 
 type LocationSuggestion = {
@@ -210,6 +222,25 @@ export function Header() {
   const [weatherLoading, setWeatherLoading] = useState<boolean>(false);
   const [weatherError, setWeatherError] = useState<boolean>(false);
 
+  const [detectedLocation, setDetectedLocation] =
+    useState<DetectedLocation | null>(null);
+
+  // ============================================
+  // LOCATION DETECTION REFS
+  // ============================================
+
+  // Prevent repeated automatic GPS requests.
+  const autoLocationRequestedRef = useRef(false);
+
+  // Prevent automatic GPS from overriding manual selection.
+  const manualLocationSelectionRef = useRef(false);
+
+  // All manual location changes pass through this function.
+  const handleLocationChange = (value: string) => {
+    manualLocationSelectionRef.current = true;
+    setLocation(value);
+  };
+
   // ============================================
   // REFS
   // ============================================
@@ -228,6 +259,55 @@ export function Header() {
 
   const categoryScrollRef = useRef<HTMLDivElement>(null);
   const mobileCategoryScrollRef = useRef<HTMLDivElement>(null);
+
+  // ============================================
+  // AUTOMATIC LOCATION DETECTION ON WEBSITE LOAD
+  // ============================================
+
+  useEffect(() => {
+    if (autoLocationRequestedRef.current) return;
+
+    autoLocationRequestedRef.current = true;
+
+    const detectLocationOnLoad = async () => {
+      try {
+        const result = await getUserLocation();
+
+        // Do not override a manually selected location.
+        if (manualLocationSelectionRef.current) {
+          return;
+        }
+
+        if (!result.city && !result.area) {
+          return;
+        }
+
+        const detected: DetectedLocation = {
+          area: result.area,
+          city: result.city,
+          state: result.state,
+          country: result.country,
+        };
+
+        setDetectedLocation(detected);
+
+        // Update shared location.
+        // Header weather and HomePage greeting use this value.
+        setLocation(result.city || result.area);
+
+        setDistrict('All Districts');
+      } catch (error) {
+        // If permission is denied, retain the existing location.
+        console.warn(
+          'Automatic location detection failed:',
+          error
+        );
+      }
+    };
+
+    void detectLocationOnLoad();
+
+  }, [setLocation, setDistrict]);
 
   // ============================================
   // CATEGORY SCROLL
@@ -261,7 +341,6 @@ export function Header() {
       'Education & Health': 'Education',
       'Entertainment & Cinema': 'Entertainment',
       Cinema: 'Entertainment',
-      
     };
 
     return categoryMap[sectionCategory] || sectionCategory;
@@ -416,11 +495,13 @@ export function Header() {
       if (!(target instanceof Node)) return;
 
       const inside = (
-        refs: Array<RefObject<HTMLDivElement | null>>
+        refs: Array<{ current: HTMLDivElement | null } | null>
       ) =>
-        refs.some(
-          (ref) => ref.current && ref.current.contains(target)
-        );
+        refs.some((ref) => {
+          if (!ref) return false;
+
+          return ref.current?.contains(target) ?? false;
+        });
 
       if (!inside([desktopLangRef, mobileLangRef])) {
         setShowLang(false);
@@ -472,7 +553,12 @@ export function Header() {
   // ============================================
 
   useEffect(() => {
-    if (!location) return;
+    if (!location) {
+      setWeather(null);
+      setWeatherError(false);
+      setWeatherLoading(false);
+      return;
+    }
 
     const controller = new AbortController();
 
@@ -532,7 +618,7 @@ export function Header() {
       }
     }
 
-    getWeather();
+    void getWeather();
 
     return () => controller.abort();
   }, [location]);
@@ -571,7 +657,7 @@ export function Header() {
       });
       return;
     }
-    
+
     const sectionCategory =
       cat === 'Business'
         ? 'Finance'
@@ -937,7 +1023,7 @@ export function Header() {
             <LocationDropdown
               mobile
               location={location}
-              setLocation={setLocation}
+              setLocation={handleLocationChange}
               district={district}
               setDistrict={setDistrict}
               showLoc={showLoc}
@@ -947,6 +1033,8 @@ export function Header() {
               setShowTopSearch={setShowTopSearch}
               t={t}
               containerRef={mobileLocRef}
+              detectedLocation={detectedLocation}
+              setDetectedLocation={setDetectedLocation}
             />
 
             <LanguageDropdown mobile />
@@ -998,7 +1086,7 @@ export function Header() {
             <div className="d-flex flex items-center gap-3 shrink-0">
               <LocationDropdown
                 location={location}
-                setLocation={setLocation}
+                setLocation={handleLocationChange}
                 district={district}
                 setDistrict={setDistrict}
                 showLoc={showLoc}
@@ -1008,6 +1096,8 @@ export function Header() {
                 setShowTopSearch={setShowTopSearch}
                 t={t}
                 containerRef={desktopLocRef}
+                detectedLocation={detectedLocation}
+                setDetectedLocation={setDetectedLocation}
               />
 
               <div className="h-4 border-l border-white/20" />
@@ -1330,11 +1420,89 @@ function LocationDropdown({
   setShowTopSearch,
   t,
   containerRef,
+  detectedLocation,
+  setDetectedLocation,
 }: LocationDropdownProps) {
   const [locationQuery, setLocationQuery] = useState('');
   const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
+
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationError, setLocationError] = useState('');
+
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // ============================================
+  // MANUAL CURRENT LOCATION DETECTION
+  // ============================================
+
+  const detectCurrentLocation = async () => {
+    try {
+      setDetectingLocation(true);
+      setLocationError('');
+
+      const result = await getUserLocation();
+
+      if (!result.city && !result.area) {
+        throw new Error('Unable to identify your location.');
+      }
+
+      setDetectedLocation({
+        area: result.area,
+        city: result.city,
+        state: result.state,
+        country: result.country,
+      });
+
+      setLocation(result.city || result.area);
+
+      setDistrict('All Districts');
+
+      setLocationQuery('');
+      setSuggestions([]);
+      setShowLoc(false);
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error
+      ) {
+        const code = Number(
+          (error as { code: number }).code
+        );
+
+        if (code === 1) {
+          setLocationError(
+            'Location permission denied. Please allow location access in your browser settings.'
+          );
+        } else if (code === 2) {
+          setLocationError(
+            'Your current location is unavailable. Please check your device location settings.'
+          );
+        } else if (code === 3) {
+          setLocationError(
+            'Location request timed out. Please try again.'
+          );
+        } else {
+          setLocationError(
+            'Unable to detect your current location.'
+          );
+        }
+      } else {
+        setLocationError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to detect your current location.'
+        );
+      }
+    } finally {
+      setDetectingLocation(false);
+    }
+  };
+
+  // ============================================
+  // MANUAL LOCATION SEARCH
+  // ============================================
 
   useEffect(() => {
     const query = locationQuery.trim();
@@ -1366,7 +1534,10 @@ function LocationDropdown({
           setSuggestions(data.results || []);
         }
       } catch (error) {
-        if (error instanceof Error && error.name !== 'AbortError') {
+        if (
+          error instanceof Error &&
+          error.name !== 'AbortError'
+        ) {
           setSuggestions([]);
         }
       } finally {
@@ -1382,6 +1553,10 @@ function LocationDropdown({
     };
   }, [locationQuery, showLoc]);
 
+  // ============================================
+  // AUTO FOCUS LOCATION INPUT
+  // ============================================
+
   useEffect(() => {
     if (!showLoc) return;
 
@@ -1389,18 +1564,46 @@ function LocationDropdown({
 
     if (isMobileViewport !== mobile) return;
 
-    const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
+    const frame = window.requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
 
     return () => window.cancelAnimationFrame(frame);
   }, [showLoc, mobile]);
 
+  // ============================================
+  // SELECT MANUAL LOCATION
+  // ============================================
+
   const chooseLocation = (item: LocationSuggestion) => {
     setLocation(item.name);
     setDistrict('All Districts');
+
+    setDetectedLocation(null);
+
     setShowLoc(false);
     setLocationQuery('');
     setSuggestions([]);
+    setLocationError('');
   };
+
+  // ============================================
+  // CLEAR LOCATION AND SELECT DISTRICT
+  // ============================================
+
+  const chooseDistrict = (selectedDistrict: string) => {
+    setDistrict(selectedDistrict);
+    setLocation('');
+    setDetectedLocation(null);
+    setShowLoc(false);
+    setLocationQuery('');
+    setSuggestions([]);
+    setLocationError('');
+  };
+
+  // ============================================
+  // LOCATION DROPDOWN JSX
+  // ============================================
 
   return (
     <div className="position-relative relative shrink-0" ref={containerRef}>
@@ -1411,23 +1614,118 @@ function LocationDropdown({
           setShowLang(false);
           setShowProfile(false);
           setShowTopSearch(false);
+          setLocationError('');
         }}
         className="d-flex flex items-center gap-1.5 text-white hover:text-[#D90012] transition-colors border-0 bg-transparent"
         aria-label="Search and select location"
         aria-expanded={showLoc}
       >
-        <MapPin size={mobile ? 14 : 16} className="text-[#EF5350] shrink-0" />
+        <MapPin
+          size={mobile ? 14 : 16}
+          className="text-[#EF5350] shrink-0"
+        />
 
-        <span className={`text-xs font-medium truncate ${mobile ? 'max-w-[65px] text-[10px]' : 'max-w-[95px]'}`}>
-          {location || district}
+        <span
+          className={`text-xs font-medium truncate ${
+            mobile
+              ? 'max-w-[65px] text-[10px]'
+              : 'max-w-[95px]'
+          }`}
+        >
+          {detectedLocation?.area || location || district}
         </span>
 
         <ChevronDown size={10} />
       </button>
 
       {showLoc && (
-        <div className={`absolute left-0 top-full mt-2 bg-white text-news-ink rounded-lg shadow-headline w-[min(290px,calc(100vw-24px))] z-[500] overflow-hidden ${mobile ? 'max-h-[min(380px,70vh)]' : 'max-h-[420px]'}`}>
+        <div
+          className={`absolute left-0 top-full mt-2 bg-white text-news-ink rounded-lg shadow-headline w-[min(290px,calc(100vw-24px))] z-[500] overflow-hidden ${
+            mobile
+              ? 'max-h-[min(430px,75vh)]'
+              : 'max-h-[460px]'
+          }`}
+        >
+
+          {/* CURRENT LOCATION BUTTON */}
+
           <div className="p-3 border-b border-news-ash">
+
+            <button
+              type="button"
+              onClick={detectCurrentLocation}
+              disabled={detectingLocation}
+              className="flex items-center justify-center gap-2 w-full h-10 mb-3 rounded-md bg-[#00132F] hover:bg-[#003478] disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold border-0 transition-colors"
+            >
+              {detectingLocation ? (
+                <>
+                  <span className="w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  Detecting your location...
+                </>
+              ) : (
+                <>
+                  <MapPin size={15} />
+                  Use My Current Location
+                </>
+              )}
+            </button>
+
+            {/* LOCATION ERROR */}
+
+            {locationError && (
+              <div className="mb-3 p-2 rounded-md bg-red-50 border border-red-200">
+                <p className="text-[10px] leading-relaxed text-red-600">
+                  {locationError}
+                </p>
+              </div>
+            )}
+
+            {/* DETECTED LOCATION DETAILS */}
+
+            {detectedLocation && (
+              <div className="mb-3 p-3 rounded-md bg-[#F7F4EF] border border-gray-200">
+                <div className="text-[10px] uppercase tracking-wider text-news-slate font-semibold mb-2">
+                  Your Detected Location
+                </div>
+
+                {[
+                  {
+                    label: 'Area / Locality',
+                    value: detectedLocation.area,
+                  },
+                  {
+                    label: 'City',
+                    value: detectedLocation.city,
+                  },
+                  {
+                    label: 'State',
+                    value: detectedLocation.state,
+                  },
+                  {
+                    label: 'Country',
+                    value: detectedLocation.country,
+                  },
+                ]
+                  .filter((item) => item.value)
+                  .map((item) => (
+                    <div
+                      key={item.label}
+                      className="flex items-center justify-between gap-2 py-1"
+                    >
+                      <span className="text-[11px] text-news-slate">
+                        {item.label}
+                      </span>
+
+                      <span className="text-[11px] font-semibold text-news-ink text-right">
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            )}
+
+            {/* SEARCH LOCATION */}
+
             <div className="text-[10px] uppercase tracking-wider text-news-slate font-semibold mb-2">
               Search Location
             </div>
@@ -1441,7 +1739,9 @@ function LocationDropdown({
                 value={locationQuery}
                 onChange={(event) => setLocationQuery(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape') setShowLoc(false);
+                  if (event.key === 'Escape') {
+                    setShowLoc(false);
+                  }
 
                   if (event.key === 'Enter' && suggestions[0]) {
                     event.preventDefault();
@@ -1474,6 +1774,8 @@ function LocationDropdown({
             </p>
           </div>
 
+          {/* LOCATION SEARCH RESULTS */}
+
           <div className="max-h-44 overflow-y-auto">
             {locationQuery.trim().length < 2 ? (
               <div className="px-3 py-3 text-xs text-news-slate">
@@ -1490,14 +1792,24 @@ function LocationDropdown({
                   key={`${item.id}-${item.latitude}-${item.longitude}`}
                   type="button"
                   onClick={() => chooseLocation(item)}
-                  className={`flex flex-col w-full text-left px-3 py-2 hover:bg-news-ash border-0 bg-transparent ${location === item.name ? 'bg-red-50' : ''}`}
+                  className={`flex flex-col w-full text-left px-3 py-2 hover:bg-news-ash border-0 bg-transparent ${
+                    location === item.name ? 'bg-red-50' : ''
+                  }`}
                 >
-                  <span className={`text-xs font-semibold ${location === item.name ? 'text-[#D90012]' : 'text-news-ink'}`}>
+                  <span
+                    className={`text-xs font-semibold ${
+                      location === item.name
+                        ? 'text-[#D90012]'
+                        : 'text-news-ink'
+                    }`}
+                  >
                     {item.name}
                   </span>
 
                   <span className="text-[10px] text-news-slate">
-                    {[item.admin1, item.admin2, item.country].filter(Boolean).join(', ')}
+                    {[item.admin1, item.admin2, item.country]
+                      .filter(Boolean)
+                      .join(', ')}
                   </span>
                 </button>
               ))
@@ -1508,6 +1820,8 @@ function LocationDropdown({
             )}
           </div>
 
+          {/* DISTRICT SELECTION */}
+
           <div className="border-t border-news-ash max-h-40 overflow-y-auto">
             <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-news-slate font-semibold">
               Select District
@@ -1515,13 +1829,12 @@ function LocationDropdown({
 
             <button
               type="button"
-              onClick={() => {
-                setDistrict('All Districts');
-                setLocation('');
-                setShowLoc(false);
-                setLocationQuery('');
-              }}
-              className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${district === 'All Districts' ? 'font-bold text-[#D90012]' : ''}`}
+              onClick={() => chooseDistrict('All Districts')}
+              className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${
+                district === 'All Districts'
+                  ? 'font-bold text-[#D90012]'
+                  : ''
+              }`}
             >
               {t('header.allDistricts')}
             </button>
@@ -1530,13 +1843,12 @@ function LocationDropdown({
               <button
                 key={item}
                 type="button"
-                onClick={() => {
-                  setDistrict(item);
-                  setLocation('');
-                  setShowLoc(false);
-                  setLocationQuery('');
-                }}
-                className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${district === item ? 'font-bold text-[#D90012]' : ''}`}
+                onClick={() => chooseDistrict(item)}
+                className={`block w-full text-left px-3 py-2 hover:bg-news-ash text-xs border-0 bg-transparent ${
+                  district === item
+                    ? 'font-bold text-[#D90012]'
+                    : ''
+                }`}
               >
                 {item}
               </button>
