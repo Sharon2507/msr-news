@@ -32,7 +32,6 @@ import {
   genId,
 } from '../storage';
 
-import { DISTRICTS } from '../types';
 
 import {
   isValidEmail,
@@ -48,6 +47,131 @@ import {
   submitBtn,
   authText,
 } from './AuthShared';
+
+
+// DISTRICTS FOR TELANGANA AND ANDHRA PRADESH
+const DISTRICTS_BY_STATE = {
+  Telangana: [
+    'Adilabad', 'Bhadradri Kothagudem', 'Hanumakonda', 'Hyderabad', 'Jagtial',
+    'Jangaon', 'Jayashankar Bhupalpally', 'Jogulamba Gadwal', 'Kamareddy',
+    'Karimnagar', 'Khammam', 'Kumuram Bheem', 'Mahabubabad', 'Mahabubnagar',
+    'Mancherial', 'Medak', 'Medchal-Malkajgiri', 'Mulugu', 'Nagarkurnool',
+    'Nalgonda', 'Narayanpet', 'Nirmal', 'Nizamabad', 'Peddapalli',
+    'Rajanna Sircilla', 'Rangareddy', 'Sangareddy', 'Siddipet', 'Suryapet',
+    'Vikarabad', 'Wanaparthy', 'Warangal', 'Yadadri Bhuvanagiri',
+  ],
+  'Andhra Pradesh': [
+    'Alluri Sitharama Raju', 'Anakapalli', 'Ananthapuramu', 'Annamayya',
+    'Bapatla', 'Chittoor', 'Dr. B.R. Ambedkar Konaseema', 'East Godavari',
+    'Eluru', 'Guntur', 'Kakinada', 'Krishna', 'Kurnool', 'Markapuram',
+    'Nandyal', 'NTR', 'Palnadu', 'Parvathipuram Manyam', 'Polavaram',
+    'Prakasam', 'Sri Potti Sriramulu Nellore', 'Sri Sathya Sai', 'Srikakulam',
+    'Tirupati', 'Visakhapatnam', 'Vizianagaram', 'West Godavari', 'Y.S.R. Kadapa',
+  ],
+};
+
+// SEARCHABLE, STATE-GROUPED DISTRICT DROPDOWN
+function SearchableDistrictDropdown({ value, onChange, error }) {
+  const [search, setSearch] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+
+  const filteredGroups = Object.entries(DISTRICTS_BY_STATE)
+    .map(([state, districts]) => ({
+      state,
+      districts: districts.filter((district) =>
+        district.toLowerCase().includes(search.trim().toLowerCase())
+      ),
+    }))
+    .filter((group) => group.districts.length > 0);
+
+  const handleSelect = (district) => {
+    onChange(district);
+    setSearch('');
+    setIsOpen(false);
+  };
+
+  return (
+    <div className="relative w-full">
+      <input
+        type="text"
+        value={isOpen ? search : value}
+        onFocus={() => {
+          setSearch('');
+          setIsOpen(true);
+        }}
+        onChange={(event) => {
+          setSearch(event.target.value);
+          setIsOpen(true);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            setIsOpen(false);
+            setSearch('');
+          }
+        }}
+        placeholder="Search or select your district"
+        autoComplete="off"
+        aria-label="Search district"
+        aria-expanded={isOpen}
+        className={`${inputCls} box-border !w-full ${error ? '!border-red-500' : ''}`}
+      />
+
+      {isOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close district list"
+            onClick={() => {
+              setIsOpen(false);
+              setSearch('');
+            }}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+
+          <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-xl">
+            {filteredGroups.length > 0 ? (
+              filteredGroups.map(({ state, districts }) => (
+                <div key={state}>
+                  <div className="sticky top-0 z-10 bg-gray-100 px-3 py-2 text-xs font-bold uppercase tracking-wide text-[#003478]">
+                    {state} ({districts.length})
+                  </div>
+                  {districts.map((district) => (
+                    <button
+                      key={`${state}-${district}`}
+                      type="button"
+                      onClick={() => handleSelect(district)}
+                      className={`w-full px-3 py-2.5 text-left text-sm transition hover:bg-red-50 ${
+                        value === district
+                          ? 'bg-red-50 font-semibold text-red-600'
+                          : 'text-gray-700'
+                      }`}
+                    >
+                      {district}
+                      {value === district && (
+                        <CheckCircle2 size={15} className="float-right mt-0.5 text-green-600" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ))
+            ) : (
+              <p className="px-3 py-4 text-center text-sm text-gray-500">
+                No districts found. Try another name.
+              </p>
+            )}
+          </div>
+        </>
+      )}
+
+      {!isOpen && !value && (
+        <p className="mt-1 text-xs text-gray-500">
+          Search districts from Telangana and Andhra Pradesh.
+        </p>
+      )}
+    </div>
+  );
+}
+
 
 const STEPS = [
   'Details',
@@ -69,7 +193,7 @@ export function ReporterRegisterPage() {
     password: '',
     confirm: '',
     address: '',
-    district: DISTRICTS?.[0] || '',
+    district: '',
   });
 
   const [errors, setErrors] = useState({});
@@ -180,6 +304,10 @@ export function ReporterRegisterPage() {
 
     if (!form.address.trim()) {
       nextErrors.address = msg('Address is required.');
+    }
+
+    if (!form.district) {
+      nextErrors.district = msg('Please select your district.');
     }
 
     const existing = loadReporters() || [];
@@ -650,19 +778,13 @@ export function ReporterRegisterPage() {
             </div>
           </Field>
 
-          {/* DISTRICT */}
-          <Field label="District">
-            <select
+          {/* SEARCHABLE DISTRICT */}
+          <Field label="District" error={errors.district}>
+            <SearchableDistrictDropdown
               value={form.district}
-              onChange={(e) => set('district', e.target.value)}
-              className={`${inputCls} box-border !w-full`}
-            >
-              {(DISTRICTS || []).map((district) => (
-                <option key={district} value={district}>
-                  {district}
-                </option>
-              ))}
-            </select>
+              onChange={(district) => set('district', district)}
+              error={errors.district}
+            />
           </Field>
 
         </div>
