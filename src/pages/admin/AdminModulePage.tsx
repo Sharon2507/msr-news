@@ -21,6 +21,8 @@ import {
   Bell,
   BarChart3,
   History,
+  RefreshCw,
+  X,
 } from 'lucide-react';
 
 import type { AdminModule } from '../../context';
@@ -35,7 +37,7 @@ import {
 import type { NewsSubmission } from '../../storage';
 
 /* =========================================================
-   GENERIC ADMIN MODULE TYPES
+   TYPES
 ========================================================= */
 
 interface Item {
@@ -45,29 +47,56 @@ interface Item {
   status: string;
 }
 
+interface ModuleSettings {
+  title: string;
+  description: string;
+  icon: typeof Users;
+  columns: [string, string, string];
+  samples: Item[];
+}
+
+type BreakingSubmission = NewsSubmission & {
+  isBreakingNews?: boolean;
+  mentionReporterName?: boolean;
+  images?: string[];
+  image?: string;
+  summary?: string;
+  reporterName?: string;
+  category?: string;
+  district?: string;
+  location?: string;
+  date?: string;
+};
+
 /* =========================================================
-   GENERIC ADMIN MODULE CONFIGURATION
+   MODULE CONFIGURATION
 ========================================================= */
 
-const config: Record<
-  AdminModule,
-  {
-    title: string;
-    description: string;
-    icon: typeof Users;
-    columns: [string, string, string];
-    samples: Item[];
-  }
-> = {
+const config: Record<AdminModule, ModuleSettings> = {
   users: {
     title: 'User Management',
     description: 'Manage registered MSR NEWS readers.',
     icon: Users,
     columns: ['User Name', 'Email / Details', 'Status'],
     samples: [
-      { id: 1, name: 'Rahul Kumar', detail: 'rahul@example.com', status: 'Active' },
-      { id: 2, name: 'Priya Sharma', detail: 'priya@example.com', status: 'Active' },
-      { id: 3, name: 'Arun Reddy', detail: 'arun@example.com', status: 'Blocked' },
+      {
+        id: 1,
+        name: 'Rahul Kumar',
+        detail: 'rahul@example.com',
+        status: 'Active',
+      },
+      {
+        id: 2,
+        name: 'Priya Sharma',
+        detail: 'priya@example.com',
+        status: 'Active',
+      },
+      {
+        id: 3,
+        name: 'Arun Reddy',
+        detail: 'arun@example.com',
+        status: 'Blocked',
+      },
     ],
   },
 
@@ -77,9 +106,24 @@ const config: Record<
     icon: UserCheck,
     columns: ['Reporter Name', 'Contact Details', 'Status'],
     samples: [
-      { id: 1, name: 'Suresh Kumar', detail: 'suresh@example.com', status: 'Approved' },
-      { id: 2, name: 'Anjali Rao', detail: 'anjali@example.com', status: 'Pending' },
-      { id: 3, name: 'Kiran Reddy', detail: 'kiran@example.com', status: 'Rejected' },
+      {
+        id: 1,
+        name: 'Suresh Kumar',
+        detail: 'suresh@example.com',
+        status: 'Approved',
+      },
+      {
+        id: 2,
+        name: 'Anjali Rao',
+        detail: 'anjali@example.com',
+        status: 'Pending',
+      },
+      {
+        id: 3,
+        name: 'Kiran Reddy',
+        detail: 'kiran@example.com',
+        status: 'Rejected',
+      },
     ],
   },
 
@@ -89,9 +133,24 @@ const config: Record<
     icon: ShieldCheck,
     columns: ['Applicant', 'Document', 'Verification'],
     samples: [
-      { id: 1, name: 'Suresh Kumar', detail: 'Aadhaar Card', status: 'Pending' },
-      { id: 2, name: 'Anjali Rao', detail: 'Driving Licence', status: 'Pending' },
-      { id: 3, name: 'Kiran Reddy', detail: 'Voter ID', status: 'Approved' },
+      {
+        id: 1,
+        name: 'Suresh Kumar',
+        detail: 'Aadhaar Card',
+        status: 'Pending',
+      },
+      {
+        id: 2,
+        name: 'Anjali Rao',
+        detail: 'Driving Licence',
+        status: 'Pending',
+      },
+      {
+        id: 3,
+        name: 'Kiran Reddy',
+        detail: 'Voter ID',
+        status: 'Approved',
+      },
     ],
   },
 
@@ -109,8 +168,18 @@ const config: Record<
     icon: FileEdit,
     columns: ['Article', 'Assigned Editor', 'Status'],
     samples: [
-      { id: 1, name: 'City development updates', detail: 'Admin Editor', status: 'In Review' },
-      { id: 2, name: 'District education news', detail: 'News Editor', status: 'Draft' },
+      {
+        id: 1,
+        name: 'City development updates',
+        detail: 'Admin Editor',
+        status: 'In Review',
+      },
+      {
+        id: 2,
+        name: 'District education news',
+        detail: 'News Editor',
+        status: 'Draft',
+      },
     ],
   },
 
@@ -120,8 +189,18 @@ const config: Record<
     icon: Radio,
     columns: ['Headline', 'News Type', 'Status'],
     samples: [
-      { id: 1, name: 'Important city announcement', detail: 'Local', status: 'Active' },
-      { id: 2, name: 'State-level sports update', detail: 'Sports', status: 'Inactive' },
+      {
+        id: 1,
+        name: 'Important city announcement',
+        detail: 'Local',
+        status: 'Active',
+      },
+      {
+        id: 2,
+        name: 'State-level sports update',
+        detail: 'Sports',
+        status: 'Inactive',
+      },
     ],
   },
 
@@ -131,12 +210,42 @@ const config: Record<
     icon: Folder,
     columns: ['Category', 'Description', 'Status'],
     samples: [
-      { id: 1, name: 'Local', detail: 'Local area news', status: 'Active' },
-      { id: 2, name: 'District', detail: 'District news', status: 'Active' },
-      { id: 3, name: 'Sports', detail: 'Sports updates', status: 'Active' },
-      { id: 4, name: 'Entertainment', detail: 'Entertainment news', status: 'Active' },
-      { id: 5, name: 'Cinema', detail: 'Cinema updates', status: 'Active' },
-      { id: 6, name: 'Politics', detail: 'Political news', status: 'Active' },
+      {
+        id: 1,
+        name: 'Local',
+        detail: 'Local area news',
+        status: 'Active',
+      },
+      {
+        id: 2,
+        name: 'District',
+        detail: 'District news',
+        status: 'Active',
+      },
+      {
+        id: 3,
+        name: 'Sports',
+        detail: 'Sports updates',
+        status: 'Active',
+      },
+      {
+        id: 4,
+        name: 'Entertainment',
+        detail: 'Entertainment news',
+        status: 'Active',
+      },
+      {
+        id: 5,
+        name: 'Cinema',
+        detail: 'Cinema updates',
+        status: 'Active',
+      },
+      {
+        id: 6,
+        name: 'Politics',
+        detail: 'Political news',
+        status: 'Active',
+      },
     ],
   },
 
@@ -146,9 +255,24 @@ const config: Record<
     icon: MapPin,
     columns: ['Location', 'Location Type', 'Status'],
     samples: [
-      { id: 1, name: 'Andhra Pradesh', detail: 'State', status: 'Active' },
-      { id: 2, name: 'Visakhapatnam', detail: 'District', status: 'Active' },
-      { id: 3, name: 'Hyderabad', detail: 'City', status: 'Active' },
+      {
+        id: 1,
+        name: 'Andhra Pradesh',
+        detail: 'State',
+        status: 'Active',
+      },
+      {
+        id: 2,
+        name: 'Visakhapatnam',
+        detail: 'District',
+        status: 'Active',
+      },
+      {
+        id: 3,
+        name: 'Hyderabad',
+        detail: 'City',
+        status: 'Active',
+      },
     ],
   },
 
@@ -158,8 +282,18 @@ const config: Record<
     icon: Bell,
     columns: ['Notification', 'Audience', 'Status'],
     samples: [
-      { id: 1, name: 'Welcome to MSR NEWS', detail: 'All Users', status: 'Sent' },
-      { id: 2, name: 'Latest local news updates', detail: 'All Users', status: 'Draft' },
+      {
+        id: 1,
+        name: 'Welcome to MSR NEWS',
+        detail: 'All Users',
+        status: 'Sent',
+      },
+      {
+        id: 2,
+        name: 'Latest local news updates',
+        detail: 'All Users',
+        status: 'Draft',
+      },
     ],
   },
 
@@ -169,9 +303,24 @@ const config: Record<
     icon: BarChart3,
     columns: ['Metric', 'Description', 'Status'],
     samples: [
-      { id: 1, name: 'Total Readers', detail: '2,450 demo readers', status: 'Active' },
-      { id: 2, name: 'Published Articles', detail: '186 demo articles', status: 'Active' },
-      { id: 3, name: 'Active Reporters', detail: '28 demo reporters', status: 'Active' },
+      {
+        id: 1,
+        name: 'Total Readers',
+        detail: '2,450 demo readers',
+        status: 'Active',
+      },
+      {
+        id: 2,
+        name: 'Published Articles',
+        detail: '186 demo articles',
+        status: 'Active',
+      },
+      {
+        id: 3,
+        name: 'Active Reporters',
+        detail: '28 demo reporters',
+        status: 'Active',
+      },
     ],
   },
 
@@ -181,31 +330,72 @@ const config: Record<
     icon: History,
     columns: ['Activity', 'Performed By', 'Status'],
     samples: [
-      { id: 1, name: 'Admin logged in', detail: 'Administrator', status: 'Completed' },
-      { id: 2, name: 'News article approved', detail: 'Administrator', status: 'Completed' },
-      { id: 3, name: 'Reporter application reviewed', detail: 'Administrator', status: 'Completed' },
+      {
+        id: 1,
+        name: 'Admin logged in',
+        detail: 'Administrator',
+        status: 'Completed',
+      },
+      {
+        id: 2,
+        name: 'News article approved',
+        detail: 'Administrator',
+        status: 'Completed',
+      },
+      {
+        id: 3,
+        name: 'Reporter application reviewed',
+        detail: 'Administrator',
+        status: 'Completed',
+      },
     ],
   },
 };
 
 const STORAGE_PREFIX = 'msr_admin_module_';
 
+const DEFAULT_IMAGE =
+  'https://images.pexels.com/photos/36376215/pexels-photo-36376215.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+
 /* =========================================================
-   NEWS QUEUE
-   CONNECTED TO REPORTER SUBMISSIONS
+   STATUS BADGE
 ========================================================= */
 
-type BreakingSubmission = NewsSubmission & {
-  isBreakingNews?: boolean;
-  mentionReporterName?: boolean;
-};
+function StatusBadge({ status }: { status: string }) {
+  const normalizedStatus = status.toLowerCase();
+
+  let style = 'bg-orange-50 text-orange-700';
+
+  if (
+    ['active', 'approved', 'published', 'sent', 'completed'].includes(
+      normalizedStatus
+    )
+  ) {
+    style = 'bg-green-50 text-green-700';
+  } else if (
+    ['rejected', 'blocked', 'inactive'].includes(normalizedStatus)
+  ) {
+    style = 'bg-red-50 text-red-600';
+  }
+
+  return (
+    <span className={`rounded-full px-3 py-1 text-xs font-bold ${style}`}>
+      {status}
+    </span>
+  );
+}
+
+/* =========================================================
+   NEWS QUEUE
+   REPORTER SUBMISSIONS
+========================================================= */
 
 function NewsQueuePage() {
   const [submissions, setSubmissions] = useState<BreakingSubmission[]>([]);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
 
-  /* Refresh actual reporter submissions */
+  /* LOAD SUBMISSIONS */
 
   const refreshSubmissions = () => {
     try {
@@ -223,10 +413,7 @@ function NewsQueuePage() {
     window.addEventListener('focus', refreshSubmissions);
     window.addEventListener('storage', refreshSubmissions);
 
-    const interval = window.setInterval(
-      refreshSubmissions,
-      2000
-    );
+    const interval = window.setInterval(refreshSubmissions, 2000);
 
     return () => {
       window.removeEventListener('focus', refreshSubmissions);
@@ -235,7 +422,7 @@ function NewsQueuePage() {
     };
   }, []);
 
-  /* Search and filter */
+  /* SEARCH AND FILTER */
 
   const filteredSubmissions = useMemo(() => {
     return submissions.filter((submission) => {
@@ -246,20 +433,17 @@ function NewsQueuePage() {
         submission.district,
         submission.location,
       ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
 
-      const matchesSearch = searchText.includes(
-        search.toLowerCase()
-      );
+      const matchesSearch = searchText.includes(search.toLowerCase());
 
       let matchesFilter = true;
 
       if (filter === 'Draft') {
         matchesFilter = submission.isDraft === true;
-      } else if (filter === 'All') {
-        matchesFilter = true;
-      } else {
+      } else if (filter !== 'All') {
         matchesFilter =
           submission.status.toLowerCase() === filter.toLowerCase() &&
           submission.isDraft !== true;
@@ -269,7 +453,7 @@ function NewsQueuePage() {
     });
   }, [submissions, search, filter]);
 
-  /* Statistics */
+  /* STATISTICS */
 
   const pendingCount = submissions.filter(
     (item) => item.status === 'pending' && !item.isDraft
@@ -290,12 +474,10 @@ function NewsQueuePage() {
       item.isBreakingNews === true
   ).length;
 
-  /* Approve and publish */
+  /* APPROVE AND PUBLISH */
 
   const approveSubmission = (submission: BreakingSubmission) => {
-    if (submission.status === 'published') {
-      return;
-    }
+    if (submission.status === 'published') return;
 
     const approvedSubmission: BreakingSubmission = {
       ...submission,
@@ -303,26 +485,22 @@ function NewsQueuePage() {
       isDraft: false,
     };
 
-    /*
-      updateSubmission() updates the reporter submission.
+    try {
+      updateSubmission(approvedSubmission as NewsSubmission);
+      refreshSubmissions();
 
-      Your storage.ts must have syncSubmissionArticle()
-      that creates the published article and preserves
-      the breaking property.
-    */
-
-    updateSubmission(approvedSubmission);
-
-    refreshSubmissions();
-
-    window.alert(
-      approvedSubmission.isBreakingNews
-        ? 'News approved and published as Breaking News!'
-        : 'News approved and published successfully!'
-    );
+      window.alert(
+        approvedSubmission.isBreakingNews
+          ? 'News approved and published as Breaking News!'
+          : 'News approved and published successfully!'
+      );
+    } catch (error) {
+      console.error('Unable to approve news:', error);
+      window.alert('Unable to approve this news submission.');
+    }
   };
 
-  /* Reject submission */
+  /* REJECT NEWS */
 
   const rejectSubmission = (submission: BreakingSubmission) => {
     const confirmed = window.confirm(
@@ -331,18 +509,22 @@ function NewsQueuePage() {
 
     if (!confirmed) return;
 
-    updateSubmission({
-      ...submission,
-      status: 'rejected',
-      isDraft: false,
-    });
+    try {
+      updateSubmission({
+        ...submission,
+        status: 'rejected',
+        isDraft: false,
+      } as NewsSubmission);
 
-    refreshSubmissions();
-
-    window.alert('News submission rejected.');
+      refreshSubmissions();
+      window.alert('News submission rejected.');
+    } catch (error) {
+      console.error('Unable to reject news:', error);
+      window.alert('Unable to reject this submission.');
+    }
   };
 
-  /* Delete submission */
+  /* DELETE NEWS */
 
   const removeSubmission = (submission: BreakingSubmission) => {
     const confirmed = window.confirm(
@@ -351,16 +533,19 @@ function NewsQueuePage() {
 
     if (!confirmed) return;
 
-    deleteSubmission(submission.id);
-
-    refreshSubmissions();
+    try {
+      deleteSubmission(submission.id);
+      refreshSubmissions();
+      window.alert('News submission deleted successfully.');
+    } catch (error) {
+      console.error('Unable to delete news:', error);
+      window.alert('Unable to delete this submission.');
+    }
   };
 
   return (
     <AdminLayout>
       <div className="space-y-6">
-
-        {/* Page Heading */}
 
         <div>
           <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -377,32 +562,26 @@ function NewsQueuePage() {
           </p>
         </div>
 
-        {/* Statistics */}
+        {/* STATISTICS */}
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Pending Approval
-            </p>
+            <p className="text-sm text-gray-500">Pending Approval</p>
             <h2 className="mt-2 text-3xl font-black text-orange-500">
               {pendingCount}
             </h2>
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Published News
-            </p>
+            <p className="text-sm text-gray-500">Published News</p>
             <h2 className="mt-2 text-3xl font-black text-green-600">
               {publishedCount}
             </h2>
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Rejected News
-            </p>
+            <p className="text-sm text-gray-500">Rejected News</p>
             <h2 className="mt-2 text-3xl font-black text-red-600">
               {rejectedCount}
             </h2>
@@ -419,11 +598,9 @@ function NewsQueuePage() {
 
         </div>
 
-        {/* Reporter Submissions */}
+        {/* SUBMISSIONS */}
 
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-
-          {/* Search and Filter */}
 
           <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-5 lg:flex-row lg:items-center">
 
@@ -433,7 +610,7 @@ function NewsQueuePage() {
               </h2>
 
               <p className="text-sm text-gray-500">
-                These records come directly from the reporter dashboard.
+                These records come from the reporter dashboard.
               </p>
             </div>
 
@@ -444,9 +621,7 @@ function NewsQueuePage() {
 
                 <input
                   value={search}
-                  onChange={(event) =>
-                    setSearch(event.target.value)
-                  }
+                  onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search news..."
                   className="w-full text-sm outline-none"
                 />
@@ -456,9 +631,7 @@ function NewsQueuePage() {
 
               <select
                 value={filter}
-                onChange={(event) =>
-                  setFilter(event.target.value)
-                }
+                onChange={(event) => setFilter(event.target.value)}
                 className="rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none"
               >
                 <option value="All">All Submissions</option>
@@ -471,55 +644,52 @@ function NewsQueuePage() {
               <button
                 type="button"
                 onClick={refreshSubmissions}
-                className="rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-[#102B55] hover:bg-blue-50"
+                className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-[#102B55] hover:bg-blue-50"
               >
+                <RefreshCw size={16} />
                 Refresh
               </button>
 
             </div>
           </div>
 
-          {/* Submission Cards */}
+          {/* NEWS CARDS */}
 
           <div className="divide-y divide-gray-100">
 
             {filteredSubmissions.map((submission) => {
               const isPending =
-                submission.status === 'pending' &&
-                !submission.isDraft;
+                submission.status === 'pending' && !submission.isDraft;
 
-              const isBreaking =
-                submission.isBreakingNews === true;
+              const isBreaking = submission.isBreakingNews === true;
 
               const image =
                 submission.images?.[0] ||
                 submission.image ||
-                'https://images.pexels.com/photos/36376215/pexels-photo-36376215.jpeg?auto=compress&cs=tinysrgb&h=650&w=940';
+                DEFAULT_IMAGE;
 
               return (
                 <div
                   key={submission.id}
                   className="p-5 transition hover:bg-blue-50/30"
                 >
-
                   <div className="flex flex-col gap-4 lg:flex-row">
-
-                    {/* News Image */}
 
                     <img
                       src={image}
                       alt={submission.headline}
+                      onError={(event) => {
+                        event.currentTarget.src = DEFAULT_IMAGE;
+                      }}
                       className="h-44 w-full rounded-xl object-cover sm:h-48 lg:h-32 lg:w-48"
                     />
-
-                    {/* News Details */}
 
                     <div className="min-w-0 flex-1">
 
                       <div className="mb-2 flex flex-wrap items-center gap-2">
 
                         <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                          {submission.category}
+                          {submission.category || 'Uncategorized'}
                         </span>
 
                         {isBreaking && (
@@ -534,17 +704,7 @@ function NewsQueuePage() {
                           </span>
                         )}
 
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-bold ${
-                            submission.status === 'published'
-                              ? 'bg-green-50 text-green-700'
-                              : submission.status === 'rejected'
-                                ? 'bg-red-50 text-red-600'
-                                : 'bg-orange-50 text-orange-700'
-                          }`}
-                        >
-                          {submission.status.toUpperCase()}
-                        </span>
+                        <StatusBadge status={submission.status} />
 
                       </div>
 
@@ -553,42 +713,38 @@ function NewsQueuePage() {
                       </h3>
 
                       <p className="mt-1 line-clamp-2 text-sm text-gray-600">
-                        {submission.summary}
+                        {submission.summary || 'No summary provided.'}
                       </p>
 
                       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-gray-500">
-
                         <span>
-                          Reporter: {submission.reporterName}
+                          Reporter: {submission.reporterName || 'Not provided'}
                         </span>
 
                         <span>
-                          Location: {submission.location}
+                          Location: {submission.location || 'Not provided'}
                         </span>
 
                         <span>
-                          District: {submission.district}
+                          District: {submission.district || 'Not provided'}
                         </span>
 
                         <span>
-                          Date: {submission.date}
+                          Date: {submission.date || 'Not provided'}
                         </span>
-
                       </div>
 
                     </div>
 
-                    {/* Actions */}
+                    {/* ACTIONS */}
 
-                    <div className="flex flex-wrap items-center gap-2 lg:w-44 lg:flex-col lg:items-stretch lg:justify-center">
+                    <div className="flex flex-wrap items-center gap-2 lg:w-48 lg:flex-col lg:items-stretch lg:justify-center">
 
                       {isPending && (
                         <>
                           <button
                             type="button"
-                            onClick={() =>
-                              approveSubmission(submission)
-                            }
+                            onClick={() => approveSubmission(submission)}
                             className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-700"
                           >
                             <CheckCircle size={17} />
@@ -597,9 +753,7 @@ function NewsQueuePage() {
 
                           <button
                             type="button"
-                            onClick={() =>
-                              rejectSubmission(submission)
-                            }
+                            onClick={() => rejectSubmission(submission)}
                             className="flex items-center justify-center gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-100"
                           >
                             <XCircle size={17} />
@@ -616,10 +770,7 @@ function NewsQueuePage() {
 
                       {submission.status === 'published' && (
                         <span className="text-center text-sm font-semibold text-green-700">
-                          <CheckCircle
-                            size={17}
-                            className="mr-1 inline"
-                          />
+                          <CheckCircle size={17} className="mr-1 inline" />
                           Published
                         </span>
                       )}
@@ -632,9 +783,7 @@ function NewsQueuePage() {
 
                       <button
                         type="button"
-                        onClick={() =>
-                          removeSubmission(submission)
-                        }
+                        onClick={() => removeSubmission(submission)}
                         className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-500 transition hover:border-red-300 hover:text-red-600"
                       >
                         <Trash2 size={16} />
@@ -642,21 +791,15 @@ function NewsQueuePage() {
                       </button>
 
                     </div>
-
                   </div>
                 </div>
               );
             })}
 
-            {/* Empty State */}
-
             {filteredSubmissions.length === 0 && (
               <div className="px-5 py-16 text-center">
 
-                <Inbox
-                  size={42}
-                  className="mx-auto text-gray-300"
-                />
+                <Inbox size={42} className="mx-auto text-gray-300" />
 
                 <h3 className="mt-3 font-bold text-gray-700">
                   No submissions found
@@ -677,7 +820,7 @@ function NewsQueuePage() {
 }
 
 /* =========================================================
-   ADMIN MODULE PAGE ROUTER
+   ADMIN MODULE ROUTER
 ========================================================= */
 
 export function AdminModulePage({
@@ -693,8 +836,7 @@ export function AdminModulePage({
 }
 
 /* =========================================================
-   OTHER ADMIN MODULES
-   EXISTING DEMO FUNCTIONALITY PRESERVED
+   GENERIC ADMIN MODULE PAGE
 ========================================================= */
 
 function GenericAdminModulePage({
@@ -709,7 +851,16 @@ function GenericAdminModulePage({
   const [items, setItems] = useState<Item[]>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : settings.samples;
+
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+
+        if (Array.isArray(parsed)) {
+          return parsed as Item[];
+        }
+      }
+
+      return settings.samples;
     } catch {
       return settings.samples;
     }
@@ -719,72 +870,141 @@ function GenericAdminModulePage({
   const [newName, setNewName] = useState('');
   const [newDetail, setNewDetail] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
 
-  const filtered = useMemo(
-    () =>
-      items.filter((item) =>
-        `${item.name} ${item.detail} ${item.status}`
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      ),
-    [items, search]
-  );
+  /* FILTER RECORDS */
+
+  const filtered = useMemo(() => {
+    return items.filter((item) =>
+      `${item.name} ${item.detail} ${item.status}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
+    );
+  }, [items, search]);
+
+  /* SAVE RECORDS */
 
   const save = (updated: Item[]) => {
     setItems(updated);
-    localStorage.setItem(storageKey, JSON.stringify(updated));
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch (error) {
+      console.error('Unable to save admin records:', error);
+      window.alert('Unable to save this record.');
+    }
   };
+
+  /* OPEN ADD FORM */
+
+  const openAddForm = () => {
+    setEditingId(null);
+    setNewName('');
+    setNewDetail('');
+    setShowForm(true);
+  };
+
+  /* OPEN EDIT FORM */
+
+  const editItem = (item: Item) => {
+    setEditingId(item.id);
+    setNewName(item.name);
+    setNewDetail(item.detail);
+    setShowForm(true);
+  };
+
+  /* ADD OR UPDATE */
 
   const addItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!newName.trim()) return;
+    if (!newName.trim()) {
+      window.alert('Please enter a name.');
+      return;
+    }
 
-    save([
-      ...items,
-      {
+    if (editingId !== null) {
+      const updated = items.map((item) =>
+        item.id === editingId
+          ? {
+              ...item,
+              name: newName.trim(),
+              detail: newDetail.trim() || 'No details provided',
+            }
+          : item
+      );
+
+      save(updated);
+    } else {
+      const newItem: Item = {
         id: Date.now(),
         name: newName.trim(),
         detail: newDetail.trim() || 'Demo entry',
-        status:
-          module === 'kyc' ? 'Pending' : 'Active',
-      },
-    ]);
+        status: module === 'kyc' ? 'Pending' : 'Active',
+      };
+
+      save([...items, newItem]);
+    }
 
     setNewName('');
     setNewDetail('');
+    setEditingId(null);
     setShowForm(false);
   };
 
+  /* UPDATE STATUS */
+
   const updateStatus = (id: number, status: string) => {
-    save(
-      items.map((item) =>
-        item.id === id ? { ...item, status } : item
-      )
+    const updated = items.map((item) =>
+      item.id === id ? { ...item, status } : item
     );
+
+    save(updated);
   };
+
+  /* DELETE RECORD */
 
   const removeItem = (id: number) => {
-    if (!window.confirm('Delete this demo record?')) return;
+    if (!window.confirm('Are you sure you want to delete this record?')) {
+      return;
+    }
 
     save(items.filter((item) => item.id !== id));
+
+    if (editingId === id) {
+      setEditingId(null);
+      setShowForm(false);
+      setNewName('');
+      setNewDetail('');
+    }
   };
 
+  /* STATISTICS */
+
   const activeCount = items.filter((item) =>
-    ['Active', 'Approved', 'Sent', 'Completed'].includes(
-      item.status
-    )
+    ['Active', 'Approved', 'Sent', 'Completed'].includes(item.status)
   ).length;
 
   const pendingCount = items.filter((item) =>
     ['Pending', 'Draft', 'In Review'].includes(item.status)
   ).length;
 
+  const canAdd =
+    module !== 'analytics' && module !== 'auditLog';
+
+  const canChangeStatus = [
+    'users',
+    'reporters',
+    'kyc',
+    'editor',
+    'breakingNews',
+  ].includes(module);
+
   return (
     <AdminLayout>
       <div className="space-y-6">
 
-        {/* Heading */}
+        {/* PAGE HEADING */}
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
@@ -803,9 +1023,10 @@ function GenericAdminModulePage({
             </p>
           </div>
 
-          {module !== 'analytics' && module !== 'auditLog' && (
+          {canAdd && (
             <button
-              onClick={() => setShowForm(!showForm)}
+              type="button"
+              onClick={openAddForm}
               className="flex items-center justify-center gap-2 rounded-xl bg-[#102B55] px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-red-600"
             >
               <Plus size={18} />
@@ -815,14 +1036,12 @@ function GenericAdminModulePage({
 
         </div>
 
-        {/* Statistics */}
+        {/* STATISTICS */}
 
         <div className="grid gap-4 sm:grid-cols-3">
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Total Records
-            </p>
+            <p className="text-sm text-gray-500">Total Records</p>
 
             <h2 className="mt-2 text-3xl font-black text-[#102B55]">
               {items.length}
@@ -830,9 +1049,7 @@ function GenericAdminModulePage({
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Active / Approved
-            </p>
+            <p className="text-sm text-gray-500">Active / Approved</p>
 
             <h2 className="mt-2 text-3xl font-black text-green-600">
               {activeCount}
@@ -840,9 +1057,7 @@ function GenericAdminModulePage({
           </div>
 
           <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
-              Pending / Draft
-            </p>
+            <p className="text-sm text-gray-500">Pending / Draft</p>
 
             <h2 className="mt-2 text-3xl font-black text-orange-500">
               {pendingCount}
@@ -851,7 +1066,7 @@ function GenericAdminModulePage({
 
         </div>
 
-        {/* Add Record Form */}
+        {/* ADD / EDIT FORM */}
 
         {showForm && (
           <form
@@ -859,15 +1074,29 @@ function GenericAdminModulePage({
             className="space-y-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
           >
 
-            <h2 className="font-bold text-[#102B55]">
-              Add New Record
-            </h2>
+            <div className="flex items-center justify-between">
+              <h2 className="font-bold text-[#102B55]">
+                {editingId !== null ? 'Edit Record' : 'Add New Record'}
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingId(null);
+                  setNewName('');
+                  setNewDetail('');
+                }}
+                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                title="Close form"
+              >
+                <X size={19} />
+              </button>
+            </div>
 
             <input
               value={newName}
-              onChange={(event) =>
-                setNewName(event.target.value)
-              }
+              onChange={(event) => setNewName(event.target.value)}
               placeholder={settings.columns[0]}
               required
               className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-blue-600"
@@ -875,26 +1104,29 @@ function GenericAdminModulePage({
 
             <input
               value={newDetail}
-              onChange={(event) =>
-                setNewDetail(event.target.value)
-              }
+              onChange={(event) => setNewDetail(event.target.value)}
               placeholder={settings.columns[1]}
               className="w-full rounded-xl border border-gray-200 px-4 py-3 outline-none focus:border-blue-600"
             />
 
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
 
               <button
                 type="submit"
                 className="rounded-xl bg-[#102B55] px-5 py-3 font-bold text-white hover:bg-red-600"
               >
-                Save Record
+                {editingId !== null ? 'Update Record' : 'Save Record'}
               </button>
 
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
-                className="rounded-xl border px-5 py-3 font-semibold text-gray-600"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingId(null);
+                  setNewName('');
+                  setNewDetail('');
+                }}
+                className="rounded-xl border px-5 py-3 font-semibold text-gray-600 hover:bg-gray-50"
               >
                 Cancel
               </button>
@@ -903,7 +1135,7 @@ function GenericAdminModulePage({
           </form>
         )}
 
-        {/* Records Table */}
+        {/* RECORDS TABLE */}
 
         <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
 
@@ -915,7 +1147,7 @@ function GenericAdminModulePage({
               </h2>
 
               <p className="text-sm text-gray-500">
-                Search and manage demo records.
+                Search and manage records in this module.
               </p>
             </div>
 
@@ -925,9 +1157,7 @@ function GenericAdminModulePage({
 
               <input
                 value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
+                onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search records..."
                 className="w-full text-sm outline-none"
               />
@@ -975,45 +1205,21 @@ function GenericAdminModulePage({
                     </td>
 
                     <td className="px-5 py-4">
-
-                      <span
-                        className={`rounded-full px-3 py-1 text-xs font-bold ${
-                          ['Active', 'Approved', 'Sent', 'Completed'].includes(
-                            item.status
-                          )
-                            ? 'bg-green-50 text-green-700'
-                            : ['Rejected', 'Blocked', 'Inactive'].includes(
-                                item.status
-                              )
-                              ? 'bg-red-50 text-red-600'
-                              : 'bg-orange-50 text-orange-700'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
-
+                      <StatusBadge status={item.status} />
                     </td>
 
                     <td className="px-5 py-4">
-
                       <div className="flex justify-end gap-2">
 
-                        {[
-                          'users',
-                          'reporters',
-                          'kyc',
-                          'editor',
-                          'breakingNews',
-                        ].includes(module) && (
+                        {canChangeStatus && (
                           <>
                             <button
+                              type="button"
                               title="Approve / Activate"
                               onClick={() =>
                                 updateStatus(
                                   item.id,
-                                  module === 'users'
-                                    ? 'Active'
-                                    : 'Approved'
+                                  module === 'users' ? 'Active' : 'Approved'
                                 )
                               }
                               className="rounded-lg bg-green-50 p-2 text-green-700 hover:bg-green-100"
@@ -1022,13 +1228,12 @@ function GenericAdminModulePage({
                             </button>
 
                             <button
+                              type="button"
                               title="Reject / Block"
                               onClick={() =>
                                 updateStatus(
                                   item.id,
-                                  module === 'users'
-                                    ? 'Blocked'
-                                    : 'Rejected'
+                                  module === 'users' ? 'Blocked' : 'Rejected'
                                 )
                               }
                               className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100"
@@ -1039,19 +1244,16 @@ function GenericAdminModulePage({
                         )}
 
                         <button
+                          type="button"
                           title="Edit"
-                          onClick={() => {
-                            setNewName(item.name);
-                            setNewDetail(item.detail);
-                            setShowForm(true);
-                            removeItem(item.id);
-                          }}
+                          onClick={() => editItem(item)}
                           className="rounded-lg bg-blue-50 p-2 text-blue-700 hover:bg-blue-100"
                         >
                           <Edit size={17} />
                         </button>
 
                         <button
+                          type="button"
                           title="Delete"
                           onClick={() => removeItem(item.id)}
                           className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100"
@@ -1060,7 +1262,6 @@ function GenericAdminModulePage({
                         </button>
 
                       </div>
-
                     </td>
 
                   </tr>

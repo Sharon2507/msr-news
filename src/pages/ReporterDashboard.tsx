@@ -561,51 +561,48 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     return Object.keys(e).length === 0;
   };
 
-  // Add multiple images
+  // Add multiple images: maximum 5 images, 5 MB each.
   const onImages = async (event) => {
     const files = Array.from(event.target.files || []);
-
     if (!files.length) return;
 
-    const allowedTypes = [
-      'image/jpeg',
-      'image/jpg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-    ];
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+    const MAX_IMAGES = 5;
 
-    const validFiles = files.filter((file) =>
-      allowedTypes.includes(file.type)
-    );
-
-    if (validFiles.length !== files.length) {
-      showToast('Please select JPG, PNG, WEBP or GIF images only');
+    const remainingSlots = Math.max(0, MAX_IMAGES - (form.images?.length || 0));
+    if (remainingSlots === 0) {
+      showToast('You can upload a maximum of 5 images');
+      event.target.value = '';
+      return;
     }
 
-    const MAX_SIZE = 5 * 1024 * 1024;
+    const selectedFiles = files.slice(0, remainingSlots);
+    if (files.length > remainingSlots) {
+      showToast(`Only ${remainingSlots} more image(s) can be added. Maximum is 5.`);
+    }
 
-    const sizeValidFiles = validFiles.filter(
-      (file) => file.size <= MAX_SIZE
-    );
-
-    if (sizeValidFiles.length !== validFiles.length) {
-      showToast('Each image must be smaller than 5 MB');
+    const validFiles = [];
+    for (const file of selectedFiles) {
+      if (!allowedTypes.includes(file.type)) {
+        showToast(`${file.name}: use JPG, JPEG, PNG or WEBP format`);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_SIZE) {
+        showToast(`${file.name}: image must not exceed 5 MB`);
+        continue;
+      }
+      validFiles.push(file);
     }
 
     try {
       const convertedImages = await Promise.all(
-        sizeValidFiles.map((file) => readFileAsDataURL(file))
+        validFiles.map((file) => readFileAsDataURL(file))
       );
 
       setForm((current) => {
-        const combined = [
-          ...current.images,
-          ...convertedImages,
-        ];
-
-        const uniqueImages = [...new Set(combined)];
-
+        const combined = [...(current.images || []), ...convertedImages];
+        const uniqueImages = [...new Set(combined)].slice(0, MAX_IMAGES);
         return {
           ...current,
           images: uniqueImages,
@@ -638,13 +635,51 @@ function CreateNewsForm({ reporter, editing, onDone }) {
     });
   };
 
-  // Video upload
+  // Video upload: MP4, WebM or MOV; maximum 50 MB and 2 minutes.
   const onVideo = (event) => {
     const file = event.target.files?.[0];
+    if (!file) return;
 
-    if (file) {
-      set('videoName', file.name);
+    const allowedTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+    const MAX_VIDEO_SIZE = 50 * 1024 * 1024;
+    const MAX_VIDEO_DURATION = 120;
+
+    if (!allowedTypes.includes(file.type)) {
+      showToast('Please select an MP4, WebM or MOV video');
+      event.target.value = '';
+      return;
     }
+
+    if (file.size > MAX_VIDEO_SIZE) {
+      showToast('Video must not exceed 50 MB');
+      event.target.value = '';
+      return;
+    }
+
+    const videoUrl = URL.createObjectURL(file);
+    const videoElement = document.createElement('video');
+    videoElement.preload = 'metadata';
+
+    videoElement.onloadedmetadata = () => {
+      URL.revokeObjectURL(videoUrl);
+      if (!Number.isFinite(videoElement.duration) || videoElement.duration > MAX_VIDEO_DURATION) {
+        showToast('Video duration must not exceed 2 minutes');
+        event.target.value = '';
+        return;
+      }
+
+      set('videoName', file.name);
+      showToast('Video selected successfully');
+      event.target.value = '';
+    };
+
+    videoElement.onerror = () => {
+      URL.revokeObjectURL(videoUrl);
+      showToast('Unable to read this video. Please select another file.');
+      event.target.value = '';
+    };
+
+    videoElement.src = videoUrl;
   };
 
   // Save draft or submit news
@@ -1041,7 +1076,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
               </label>
 
               <span className="text-xs text-news-slate">
-                {form.images.length} image(s) selected
+                {form.images.length}/5 image(s) selected
               </span>
             </div>
 
@@ -1058,16 +1093,16 @@ function CreateNewsForm({ reporter, editing, onDone }) {
                 </span>
 
                 <span className="text-xs text-news-slate mt-1">
-                  Choose more than one image at a time
+                  Maximum 5 images · 5 MB per image
                 </span>
 
                 <span className="text-xs text-news-red font-semibold mt-2">
-                  JPG · JPEG · PNG · WEBP · GIF
+                  JPG · JPEG · PNG · WEBP · Max 5 MB each
                 </span>
 
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  accept="image/jpeg,image/png,image/webp"
                   multiple
                   onChange={onImages}
                   className="hidden"
@@ -1134,7 +1169,7 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
                       <input
                         type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        accept="image/jpeg,image/png,image/webp"
                         multiple
                         onChange={onImages}
                         className="hidden"
@@ -1174,14 +1209,17 @@ function CreateNewsForm({ reporter, editing, onDone }) {
 
               <input
                 type="file"
-                accept="video/*"
+                accept="video/mp4,video/webm,video/quicktime"
                 onChange={onVideo}
                 className="hidden"
               />
             </label>
 
             <p className="text-[11px] text-news-slate mt-1">
-              Video file name is stored for the demo.
+              MP4 · WebM · MOV | Maximum 50 MB | Maximum duration 2 minutes.
+            </p>
+            <p className="text-[11px] text-amber-700 mt-1">
+              Demo mode: only the video file name is saved; the video itself is not uploaded to a server.
             </p>
           </div>
 
