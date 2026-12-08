@@ -201,6 +201,7 @@ export function ReporterRegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+  const [idDocType, setIdDocType] = useState('');
   const [idDocName, setIdDocName] = useState('');
   const [idDocPreview, setIdDocPreview] = useState('');
 
@@ -393,25 +394,36 @@ export function ReporterRegisterPage() {
     stopCamera();
   };
 
-  // UPLOAD ID DOCUMENT
+  // UPLOAD SELECTED ID / ADDRESS / PRESS DOCUMENT (MAXIMUM 5 MB)
   const uploadId = async (event) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    const validImage = file.type.startsWith('image/');
-    const validPdf = file.type === 'application/pdf';
+    const maxDocumentSize = 5 * 1024 * 1024;
+    const validTypes = ['image/jpeg', 'image/png', 'application/pdf'];
 
-    if (!validImage && !validPdf) {
-      showToast?.(msg('Please select an image or PDF file.'));
+    if (!idDocType) {
+      showToast?.(msg('Please choose a document type first.'));
       event.target.value = '';
       return;
     }
 
-    setIdDocName(file.name);
+    if (!validTypes.includes(file.type)) {
+      showToast?.(msg('Only JPG, PNG or PDF documents are allowed.'));
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > maxDocumentSize) {
+      showToast?.(msg('Document size must not exceed 5 MB.'));
+      event.target.value = '';
+      return;
+    }
 
     try {
-      if (validImage) {
+      setIdDocName(file.name);
+      if (file.type.startsWith('image/')) {
         setIdDocPreview(await readFileAsDataURL(file));
       } else {
         setIdDocPreview('pdf-selected');
@@ -420,17 +432,27 @@ export function ReporterRegisterPage() {
       setIdDocName('');
       setIdDocPreview('');
       showToast?.(msg('Unable to read the selected document.'));
+      event.target.value = '';
     }
   };
 
-  // UPLOAD REPORTER PHOTO
+  // UPLOAD REPORTER PHOTO (MAXIMUM 3 MB)
   const uploadPhoto = async (event) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      showToast?.(msg('Please select an image file.'));
+    const maxPhotoSize = 3 * 1024 * 1024;
+    const validPhotoTypes = ['image/jpeg', 'image/png'];
+
+    if (!validPhotoTypes.includes(file.type)) {
+      showToast?.(msg('Please select a JPG or PNG photo.'));
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > maxPhotoSize) {
+      showToast?.(msg('Profile photo size must not exceed 3 MB.'));
       event.target.value = '';
       return;
     }
@@ -450,8 +472,13 @@ export function ReporterRegisterPage() {
       return;
     }
 
+    if (step === 1 && !idDocType) {
+      showToast?.(msg('Please choose which document you are uploading.'));
+      return;
+    }
+
     if (step === 1 && !idDocName) {
-      showToast?.(msg('Please upload an ID document.'));
+      showToast?.(msg('Please upload the selected document.'));
       return;
     }
 
@@ -499,6 +526,7 @@ export function ReporterRegisterPage() {
       email: form.email.trim().toLowerCase(),
       mobile: form.mobile.trim(),
       password: form.password,
+      idDocumentType: idDocType,
       idDocumentName: idDocName,
       idDocumentPreview: idDocPreview,
       photo: faceImage,
@@ -797,24 +825,50 @@ export function ReporterRegisterPage() {
             {msg('Demo only: identity documents are not checked by a verification service.')}
           </DemoNote>
 
-          <label className="block cursor-pointer rounded-xl border-2 border-dashed border-gray-300 p-6 text-center transition hover:border-red-500">
+          <Field label="Choose Document Type">
+            <select
+              value={idDocType}
+              onChange={(event) => {
+                setIdDocType(event.target.value);
+                setIdDocName('');
+                setIdDocPreview('');
+              }}
+              className={`${inputCls} box-border !w-full`}
+            >
+              <option value="">Select the document you want to upload</option>
+              <option value="Aadhaar Card">Aadhaar Card</option>
+              <option value="PAN Card">PAN Card</option>
+              <option value="Voter ID">Voter ID</option>
+              <option value="Driving Licence">Driving Licence</option>
+              <option value="Passport">Passport</option>
+              <option value="Address Proof">Address Proof</option>
+              <option value="Press ID Card">Press ID Card</option>
+            </select>
+          </Field>
+
+          <p className="text-xs text-gray-500">
+            Maximum file size: 5 MB. Accepted formats: JPG, PNG and PDF.
+          </p>
+
+          <label className={`block rounded-xl border-2 border-dashed p-6 text-center transition ${idDocType ? 'cursor-pointer border-gray-300 hover:border-red-500' : 'cursor-not-allowed border-gray-200 bg-gray-50 opacity-60'}`}>
             <Upload
               size={28}
               className="mx-auto mb-2 text-gray-500"
             />
 
             <span className="block text-sm font-semibold text-gray-700">
-              {msg('Upload ID Document')}
+              {idDocType ? `Upload ${idDocType}` : 'Choose a document type first'}
             </span>
 
             <span className="mt-1 block text-xs text-gray-500">
-              {msg('Image or PDF')}
+              JPG, PNG or PDF · Maximum 5 MB
             </span>
 
             <input
               type="file"
-              accept="image/*,.pdf"
+              accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
               onChange={uploadId}
+              disabled={!idDocType}
               className="hidden"
             />
           </label>
@@ -824,6 +878,7 @@ export function ReporterRegisterPage() {
               <FileText size={18} className="text-red-600" />
 
               <span className="min-w-0 flex-1 truncate">
+                <span className="block text-xs font-semibold text-gray-500">{idDocType}</span>
                 {idDocName}
               </span>
 
@@ -909,10 +964,11 @@ export function ReporterRegisterPage() {
 
             <label className="flex-1 cursor-pointer rounded-lg bg-gray-100 px-4 py-2.5 text-center text-sm font-semibold text-gray-700">
               {msg('Upload Photo')}
+              <span className="mt-1 block text-xs font-normal text-gray-500">JPG or PNG · Maximum 3 MB</span>
 
               <input
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,image/jpeg,image/png"
                 onChange={uploadPhoto}
                 className="hidden"
               />
